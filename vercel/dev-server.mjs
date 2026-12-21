@@ -4,6 +4,9 @@ import http from 'http';
 import handler from './api/index.js';
 
 const port = Number(process.env.HICORD_DEV_PORT || 3000);
+if (!process.env.HICORD_PUBLIC_URL) {
+    process.env.HICORD_PUBLIC_URL = `http://127.0.0.1:${port}`;
+}
 const server = http.createServer((req, res) => {
     handler(req, res).catch((error) => {
         console.error(error);

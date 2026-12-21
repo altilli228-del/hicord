@@ -12,7 +12,7 @@ global.config = globalUtils.config;
 router.post('/register', instanceMiddleware('NO_REGISTRATION'), rateLimitMiddleware(global.config.ratelimit_config.registration.maxPerTimeFrame, global.config.ratelimit_config.registration.timeFrame), Watchdog.middleware(global.config.ratelimit_config.registration.maxPerTimeFrame, global.config.ratelimit_config.registration.timeFrame, 2), async (req, res) => {
     try {
         const release_date = req.client_build;
-        if (req.header('referer').includes('/invite/')) {
+        if ((req.header('referer') || '').includes('/invite/')) {
             req.body.email = null;
             req.body.password = null;
         }

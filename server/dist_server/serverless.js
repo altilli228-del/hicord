@@ -51,6 +51,15 @@ function setupGlobals() {
             logText(`Invalid public URL: ${publicUrl}`, 'error');
         }
     }
+    else {
+        const portAppend = globalUtils.nonStandardPort ? ':' + config.port : '';
+        global.full_url = config.base_url + portAppend;
+        global.protocol_url = (config.secure ? 'https://' : 'http://') + config.base_url;
+        global.public_secure = config.secure;
+        if (!config.custom_invite_url || config.custom_invite_url.includes('127.0.0.1')) {
+            config.custom_invite_url = `${global.protocol_url}${globalUtils.nonStandardPort ? ':' + config.port : ''}/invite`;
+        }
+    }
     global.config = config;
     global.database = database;
     global.permissions = permissions;
