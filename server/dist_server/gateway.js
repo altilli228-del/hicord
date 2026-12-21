@@ -67,9 +67,10 @@ const gateway = {
         await socket.session.updatePresence(setStatusTo, gameField);
     },
     handleClientConnect: function (socket, req) {
-        const reqHost = req.headers.origin ?? req.headers.host;
-        const isInstanceLocal = global.full_url.includes('localhost') ?? global.full_url.includes('127.0.0.1');
-        const isReqLocal = reqHost.includes('localhost') ?? reqHost.includes('127.0.0.1');
+        const reqHost = String(req.headers.origin ?? req.headers.host ?? '');
+        const instanceHost = String(global.full_url ?? '');
+        const isInstanceLocal = instanceHost.includes('localhost') || instanceHost.includes('127.0.0.1');
+        const isReqLocal = reqHost.includes('localhost') || reqHost.includes('127.0.0.1');
         const isBrowser = /Mozilla|Chrome|Safari|Firefox|Edge/i.test(String(req.headers['user-agent']));
         let isSameHost = false;
         if (global.full_url === reqHost) {

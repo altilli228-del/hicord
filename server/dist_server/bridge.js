@@ -57,9 +57,12 @@ if (publicUrl) {
     rtcUrl = `${wsProtocol}://${parsed.host}/rtc`;
 }
 else {
+    global.full_url = `127.0.0.1:${bridgePort}`;
+    global.protocol_url = `http://127.0.0.1:${bridgePort}`;
+    global.public_secure = false;
+    config.signaling_server_url = `127.0.0.1:${bridgePort}/rtc`;
     gatewayUrl = `ws://127.0.0.1:${bridgePort}/gateway`;
     rtcUrl = `ws://127.0.0.1:${bridgePort}/rtc`;
-    config.signaling_server_url = `127.0.0.1:${bridgePort}/rtc`;
 }
 
 global.gateway = gateway;
