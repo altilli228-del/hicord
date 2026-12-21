@@ -1,0 +1,14 @@
+declare function corsMiddleware(req: any, res: any, next: any): void;
+declare function apiVersionMiddleware(req: any, _: any, next: any): void;
+declare function clientMiddleware(req: any, res: any, next: any): Promise<any>;
+declare function rateLimitMiddleware(max: any, windowMs: any, ignore_trusted?: boolean): (req: any, res: any, next: any) => void;
+declare function assetsMiddleware(req: any, res: any): Promise<any>;
+declare function staffAccessMiddleware(privilege_needed: any): (req: any, res: any, next: any) => Promise<any>;
+declare function authMiddleware(req: any, res: any, next: any): Promise<any>;
+declare function instanceMiddleware(flag_check: any): (req: any, res: any, next: any) => any;
+declare function guildMiddleware(req: any, res: any, next: any): Promise<any>;
+declare function userMiddleware(req: any, res: any, next: any): Promise<any>;
+declare function channelMiddleware(req: any, res: any, next: any): Promise<any>;
+declare function guildPermissionsMiddleware(permission: any): (req: any, res: any, next: any) => Promise<any>;
+declare function channelPermissionsMiddleware(permission: any): (req: any, res: any, next: any) => Promise<any>;
+export { apiVersionMiddleware, assetsMiddleware, authMiddleware, channelMiddleware, channelPermissionsMiddleware, clientMiddleware, corsMiddleware, guildMiddleware, guildPermissionsMiddleware, instanceMiddleware, rateLimitMiddleware, staffAccessMiddleware, userMiddleware, };

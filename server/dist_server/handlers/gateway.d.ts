@@ -1,0 +1,32 @@
+declare const OPCODES: {
+    HEARTBEAT: number;
+    IDENTIFY: number;
+    PRESENCE: number;
+    VOICESTATE: number;
+    RESUME: number;
+    REQUEST_GUILD_MEMBERS: number;
+    INVALID_SESSION: number;
+    HEARTBEAT_INFO: number;
+    HEARTBEAT_ACK: number;
+    LAZYFETCH: number;
+    MEMBERCHUNKS: number;
+};
+declare function handleIdentify(socket: any, packet: any): Promise<any>;
+declare function handleHeartbeat(socket: any, packet: any): Promise<void>;
+declare function handlePresence(socket: any, packet: any): Promise<any>;
+declare function handleVoiceState(socket: any, packet: any): Promise<any>;
+declare function handleOp12GetGuildMembersAndPresences(socket: any, packet: any): Promise<void>;
+declare function handleOp8GuildMemberChunks(socket: any, packet: any): Promise<void>;
+declare function handleOp14GetGuildMemberChunks(socket: any, packet: any): Promise<void>;
+declare function handleResume(socket: any, packet: any): Promise<any>;
+declare const gatewayHandlers: {
+    [OPCODES.IDENTIFY]: typeof handleIdentify;
+    [OPCODES.HEARTBEAT]: typeof handleHeartbeat;
+    [OPCODES.PRESENCE]: typeof handlePresence;
+    [OPCODES.VOICESTATE]: typeof handleVoiceState;
+    [OPCODES.LAZYFETCH]: typeof handleOp12GetGuildMembersAndPresences;
+    [OPCODES.REQUEST_GUILD_MEMBERS]: typeof handleOp8GuildMemberChunks;
+    [OPCODES.MEMBERCHUNKS]: typeof handleOp14GetGuildMemberChunks;
+    [OPCODES.RESUME]: typeof handleResume;
+};
+export { gatewayHandlers, OPCODES };

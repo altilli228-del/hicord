@@ -1,0 +1,32 @@
+declare const OPCODES: {
+    IDENTIFY: number;
+    SELECTPROTOCOL: number;
+    CONNECTIONINFO: number;
+    HEARTBEAT: number;
+    SETUP: number;
+    SPEAKING: number;
+    HEARTBEAT_ACK: number;
+    RESUME: number;
+    HEARTBEAT_INFO: number;
+    INVALID_SESSION: number;
+    SIGNAL: number;
+    VIDEO: number;
+    DISCONNECT: number;
+};
+declare function handleIdentify(socket: any, packet: any): Promise<any>;
+declare function handleHeartbeat(socket: any, packet: any): Promise<void>;
+declare function handleSelectProtocol(socket: any, packet: any): Promise<any>;
+declare function handleSignal(socket: any, packet: any): Promise<void>;
+declare function handleSpeaking(socket: any, packet: any): Promise<void>;
+declare function handleVideo(socket: any, packet: any): Promise<void>;
+declare function handleResume(socket: any, packet: any): Promise<any>;
+declare const rtcHandlers: {
+    [OPCODES.IDENTIFY]: typeof handleIdentify;
+    [OPCODES.SELECTPROTOCOL]: typeof handleSelectProtocol;
+    [OPCODES.HEARTBEAT]: typeof handleHeartbeat;
+    [OPCODES.SPEAKING]: typeof handleSpeaking;
+    [OPCODES.RESUME]: typeof handleResume;
+    [OPCODES.SIGNAL]: typeof handleSignal;
+    [OPCODES.VIDEO]: typeof handleVideo;
+};
+export { OPCODES, rtcHandlers };

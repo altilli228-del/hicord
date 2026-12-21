@@ -1,0 +1,9 @@
+{
+  "name": "hicord",
+  "productName": "Hicord",
+  "version": "0.1.0",
+  "description": "Hicord - a separate desktop build of the original December 2016 Discord client, patched to connect to a local revival server.",
+  "main": "main.js",
+  "private": true,
+  "author": "Hicord"
+}

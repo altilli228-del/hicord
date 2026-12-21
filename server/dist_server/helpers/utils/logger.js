@@ -1,0 +1,59 @@
+const properties = {
+    ignoreDebug: false,
+    disabled: false,
+    fullErrors: true,
+};
+const logText = (text, type = 'debug') => {
+    if (type === undefined) {
+        type = 'debug';
+    }
+    if (properties.disabled || (type == 'debug' && properties.ignoreDebug)) {
+        return;
+    }
+    if (!global.config) {
+        global.config = {
+            debug_logs: {
+                gateway: true, rtc: true, media: true, udp: true, rest: true, dispatcher: true, errors: true, watchdog: true,
+            },
+        };
+    }
+    if (!global.config.debug_logs) {
+        global.config.debug_logs = {
+            gateway: true,
+            rtc: true,
+            media: true,
+            udp: true,
+            rest: true,
+            dispatcher: true,
+            errors: true,
+            watchdog: true,
+        }; //compatibility
+    }
+    if (!global.config.debug_logs.errors && type === 'error') {
+        return;
+    }
+    if (!global.config.debug_logs.dispatcher && type === 'dispatcher') {
+        return;
+    }
+    if (!global.config.debug_logs.watchdog && type === 'watchdog') {
+        return;
+    }
+    const restTags = ['oldcord', 'debug', 'emailer'];
+    if (!global.config.debug_logs.rest && restTags.includes(type.toLowerCase())) {
+        return;
+    }
+    if (type !== 'error') {
+        console.log(`[HICORD] <${type.toUpperCase()}>: ${text}`);
+        return;
+    }
+    if (properties.fullErrors) {
+        console.error(text);
+        return;
+    }
+    const stack = text.stack;
+    const functionname = stack.split('\n')[1].trim().split(' ')[1] || '<anonymous>';
+    const message = text.toString();
+    console.error(`[HICORD] ERROR @ ${functionname} -> ${message}`);
+};
+export { logText };
+//# sourceMappingURL=logger.js.map

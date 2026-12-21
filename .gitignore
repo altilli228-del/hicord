@@ -1,0 +1,34 @@
+# Binaries / Electron runtime
+*.exe
+*.dll
+*.pak
+*.bin
+*.dat
+chrome_*
+v8_context_snapshot.bin
+snapshot_blob.bin
+icudtl.dat
+resources.pak
+node.exe
+electron_wer.dll
+
+# Data / local state
+pgsql/
+pgdata/
+user-data/
+logs/
+www_dynamic/attachments/
+www_dynamic/cache/
+vercel/runtime/
+vercel/hicord-dev.log
+
+# Build artifacts
+*.map
+
+# Dependencies
+node_modules/
+server/node_modules/
+vercel/node_modules/
+
+# Misc
+*.snap.png

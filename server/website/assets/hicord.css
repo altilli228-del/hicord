@@ -1,0 +1,217 @@
+/* Hicord additions on top of the 2016 discord.com stylesheet (site.css). */
+
+section#landing-hero .buttons .hicord-register-hero {
+  margin-right: 0;
+}
+
+section#landing-hero .callout .callout-text {
+  color: #fff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media screen and (max-width: 700px) {
+  section#landing-hero .buttons {
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  section#landing-hero .buttons .download-now {
+    margin-right: 0;
+  }
+}
+
+/* ---------- Register / verify pages ---------- */
+
+body.hicord-auth {
+  margin: 0;
+  min-height: 100vh;
+  background: #7289da;
+  font-family: Whitney, "Helvetica Neue", Helvetica, Arial, "Lucida Grande", sans-serif;
+  color: #4f545c;
+}
+
+.hicord-auth a {
+  color: #7289da;
+  text-decoration: none;
+}
+
+.hicord-auth a:hover {
+  text-decoration: underline;
+}
+
+.hicord-auth-header {
+  background: #7289da;
+  color: #fff;
+  font-size: 14px;
+}
+
+.hicord-auth-header-inner {
+  margin: 0 auto;
+  max-width: 1600px;
+  padding: 0 30px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.hicord-auth-header .brand {
+  display: flex;
+  align-items: center;
+  margin-right: 34px;
+}
+
+.hicord-auth-header .spacer {
+  flex: 1;
+}
+
+.hicord-auth-header a.link {
+  color: #fff;
+  opacity: 0.85;
+  padding: 15px 0 15px 20px;
+  font-weight: 500;
+}
+
+.hicord-auth-header a.link:hover {
+  opacity: 1;
+  text-decoration: none;
+}
+
+.auth-card {
+  width: 480px;
+  max-width: calc(100vw - 40px);
+  margin: 34px auto 60px;
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.auth-card .auth-body {
+  padding: 32px 30px 30px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  text-align: center;
+  color: #7289da;
+  text-transform: uppercase;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.auth-card p.sub {
+  margin: 12px 0 0;
+  text-align: center;
+  color: #87909c;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.auth-card .field {
+  margin-top: 18px;
+}
+
+.auth-card label {
+  display: block;
+  margin-bottom: 7px;
+  color: #87909c;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.auth-card input {
+  width: 100%;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border: 1px solid #d9dde3;
+  border-radius: 3px;
+  background: #fff;
+  color: #4f545c;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.auth-card input:focus {
+  border-color: #7289da;
+}
+
+.auth-card .primary-btn {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 24px;
+  border: none;
+  border-radius: 3px;
+  background: #7289da;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  line-height: 44px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.auth-card .primary-btn:hover {
+  background: #677bc4;
+  text-decoration: none;
+}
+
+.auth-card .primary-btn[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-card .error {
+  display: none;
+  margin-top: 14px;
+  padding: 9px 11px;
+  border: 1px solid rgba(240, 71, 71, 0.45);
+  border-radius: 3px;
+  background: rgba(240, 71, 71, 0.08);
+  color: #f04747;
+  font-size: 14px;
+}
+
+.auth-card .error.show {
+  display: block;
+}
+
+.auth-card .fineprint {
+  margin: 16px 0 0;
+  color: #87909c;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.auth-card .success-icon {
+  width: 64px;
+  height: 64px;
+  margin: 4px auto 14px;
+  border-radius: 50%;
+  background: #43b581;
+  color: #fff;
+  font-size: 36px;
+  line-height: 64px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.auth-card .success-icon.bad {
+  background: #f04747;
+}

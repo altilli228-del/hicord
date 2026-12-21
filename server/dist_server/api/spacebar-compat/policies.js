@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import { config, generateGatewayURL } from '../../helpers/utils/globalutils.js';
+const router = Router();
+router.get('/instance/domains', (req, res) => {
+    const secure = typeof global.public_secure === 'boolean' ? global.public_secure : config.secure;
+    return res.json({
+        cdn: `${secure ? 'https://' : 'http://'}${global.full_url}`, //for user uploaded attachments
+        gateway: generateGatewayURL(req),
+        defaultApiVersion: '6',
+        apiEndpoint: `${secure ? 'https://' : 'http://'}${global.full_url}/api`,
+    });
+});
+router.get('/instance/config', (res) => {
+    return res.json({
+        limits_user_maxGuilds: null,
+        limits_user_maxBio: null,
+        limits_guild_maxEmojis: null,
+        limits_guild_maxRoles: null,
+        limits_message_maxCharacters: null,
+        limits_message_maxAttachmentSize: null,
+        limits_message_maxEmbedDownloadSize: null,
+        limits_channel_maxWebhooks: null,
+        register_dateOfBirth_requiredc: null,
+        register_password_required: null,
+        register_disabled: null,
+        register_requireInvite: null,
+        register_allowNewRegistration: null,
+        register_allowMultipleAccounts: null,
+        guild_autoJoin_canLeave: null,
+        guild_autoJoin_guilds_x: null,
+        register_email_required: null,
+        can_recover_account: null,
+    });
+});
+export default router;
+//# sourceMappingURL=policies.js.map

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>404: Not Found</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@300;500&family=DotGothic16&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://noia.site/assets/error.css">
+    </head>
+    <body>
+        <div class="page-grid"></div>
+        <div class="page-scanlines"></div>
+        <div class="page-vignette"></div>
+        <div class="stair" aria-hidden="true">
+            <span>404</span>
+            <span>404</span>
+            <span class="hl">404</span>
+            <span>404</span>
+            <span>404</span>
+            <span>404</span>
+            <span>404</span>
+            <span class="hl">404</span>
+        </div>
+        <div class="page-border-1" id="top"></div>
+        <div class="page-border-4"></div>
+        <div class="page-border-2"></div>
+        <div class="page-border-6" id="bottom"></div>
+        <div class="page-border-8"></div>
+        <div class="page-border-9"></div>
+        <div class="bracket bracket-left" aria-hidden="true"></div>
+        <div class="bracket bracket-right" aria-hidden="true"></div>
+        <main class="notfound">
+            <h1>404</h1>
+            <span class="platform"></span>
+            <p class="status">What you're looking for isn't here</p>
+            <a class="back" href="javascript:history.back()">Go back</a>
+        </main>
+        <div class="attributes">
+            <span>cyberpunk | noia.site 2026</span>
+        </div>
+    </body>
+</html>

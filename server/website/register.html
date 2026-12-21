@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register - Hicord</title>
+  <link rel="icon" href="/website-assets/favicon.ico" />
+  <link rel="stylesheet" href="/website-assets/site.css" />
+  <link rel="stylesheet" href="/website-assets/hicord.css" />
+</head>
+<body class="hicord-auth">
+  <header class="hicord-auth-header">
+    <div class="hicord-auth-header-inner">
+      <a class="brand" href="/"><img src="/website-assets/logo-hicord.svg" alt="Hicord" width="130" height="36" /></a>
+      <div class="spacer"></div>
+      <a class="link" href="/">Home</a>
+      <a class="link" href="/launch?release_date=december_22_2016">Login</a>
+    </div>
+  </header>
+
+  <div class="auth-card">
+    <div class="auth-body">
+      <div id="register-panel">
+        <h1>Create an account</h1>
+        <p class="sub">Join Hicord. We will send a confirmation link to your email.</p>
+
+        <form id="register-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" maxlength="64" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" maxlength="30" placeholder="Pick a username" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" maxlength="72" placeholder="At least 8 characters" required />
+          </div>
+
+          <div id="register-error" class="error" role="alert"></div>
+
+          <button id="register-button" class="primary-btn" type="submit">Register</button>
+        </form>
+
+        <p class="fineprint">Already have an account? <a href="/launch?release_date=december_22_2016">Log in</a></p>
+      </div>
+
+      <div id="register-done" style="display: none;">
+        <div class="success-icon">&#10003;</div>
+        <h1>Check your email</h1>
+        <p class="sub">We sent a confirmation link to <strong id="register-done-email"></strong>. Click the link in that email to activate your account.</p>
+        <p class="fineprint">No email? Check your spam folder. You cannot log in until your email is confirmed.</p>
+        <a class="primary-btn" href="/">Back to home</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/website-assets/hicord.js"></script>
+</body>
+</html>
