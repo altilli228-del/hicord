@@ -1,0 +1,21 @@
+# Render Blueprint: free web service that runs the Hicord gateway/voice bridge.
+# The REST backend, website and Blob storage run on Vercel; the database is Neon.
+# Create it at https://dashboard.render.com/blueprints with this public repo.
+services:
+  - type: web
+    name: hicord-gateway
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev --legacy-peer-deps --no-audit --no-fund
+    startCommand: node render-start.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: HICORD_BACKEND_URL
+        sync: false
+      - key: HICORD_BRIDGE_PAIR_CODE
+        sync: false
+      - key: HICORD_BRIDGE_NAME
+        value: render-bridge

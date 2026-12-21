@@ -16,9 +16,30 @@ const CLIENT_BUILD = 'december_22_2016';
 const HTTP_PORT = 1337;
 const PG_PORT = 5433;
 const DB_NAME = 'hicord';
-const SERVER_URL = `http://127.0.0.1:${HTTP_PORT}`;
 
 const exeDir = path.dirname(app.getPath('exe'));
+
+// Remote mode: connect to a hosted Hicord server instead of starting the local
+// one. Set HICORD_SERVER_URL or put the URL in server-url.txt next to Hicord.exe.
+function readRemoteServerUrl() {
+  let raw = (process.env.HICORD_SERVER_URL || '').trim();
+  if (!raw) {
+    try {
+      raw = fs.readFileSync(path.join(exeDir, 'server-url.txt'), 'utf8').trim().split(/\r?\n/)[0].trim();
+    } catch {}
+  }
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+const REMOTE_URL = readRemoteServerUrl();
+const SERVER_URL = REMOTE_URL || `http://127.0.0.1:${HTTP_PORT}`;
 const serverDir = path.join(exeDir, 'server');
 const pgBin = path.join(exeDir, 'pgsql', 'bin');
 const pgData = path.join(exeDir, 'pgdata');
@@ -243,16 +264,20 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
-    try {
-      await ensureRevivalServer();
-    } catch (error) {
-      log(`Startup failed: ${error.message}`);
-      dialog.showErrorBox(
-        'Hicord could not start',
-        `${error.message}\n\nCheck the folder:\n${logsDir}`,
-      );
-      app.quit();
-      return;
+    if (REMOTE_URL) {
+      log(`Remote mode: using hosted server ${SERVER_URL}`);
+    } else {
+      try {
+        await ensureRevivalServer();
+      } catch (error) {
+        log(`Startup failed: ${error.message}`);
+        dialog.showErrorBox(
+          'Hicord could not start',
+          `${error.message}\n\nCheck the folder:\n${logsDir}`,
+        );
+        app.quit();
+        return;
+      }
     }
     createWindow();
   });

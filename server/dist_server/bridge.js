@@ -26,8 +26,9 @@ const config = globalUtils.config;
 const backendUrl = (process.env.HICORD_BACKEND_URL || '').replace(/\/+$/, '');
 const bridgeToken = process.env.HICORD_BRIDGE_TOKEN || '';
 const bridgeName = process.env.HICORD_BRIDGE_NAME || os.hostname();
-const publicUrl = process.env.HICORD_PUBLIC_URL || '';
-const bridgePort = Number(process.env.HICORD_BRIDGE_PORT || config.port || 1337);
+// RENDER_EXTERNAL_URL and PORT are set automatically by Render.
+const publicUrl = process.env.HICORD_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '';
+const bridgePort = Number(process.env.HICORD_BRIDGE_PORT || process.env.PORT || config.port || 1337);
 
 if (process.env.HICORD_TOKEN_SECRET) {
     config.token_secret = process.env.HICORD_TOKEN_SECRET;
@@ -194,7 +195,16 @@ async function main() {
         }
     }
 
-    const httpServer = createServer();
+    const httpServer = createServer((req, res) => {
+        // Health check and simple status page (Render checks GET /).
+        if (req.method === 'GET' || req.method === 'HEAD') {
+            res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+            res.end(req.method === 'HEAD' ? undefined : `Hicord bridge is running. Gateway: ${gatewayUrl}`);
+            return;
+        }
+        res.writeHead(405, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Method not allowed');
+    });
     global.udpServer.start(config.udp_server_port, config.debug_logs.udp ?? true);
     if (global.using_media_relay) {
         global.mrServer = mrServer;
