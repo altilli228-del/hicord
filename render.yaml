@@ -7,7 +7,7 @@ services:
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm install --omit=dev --legacy-peer-deps --no-audit --no-fund
+    buildCommand: 'npm pkg delete scripts.prepare scripts.prepublishOnly workspaces devDependencies optionalDependencies overrides dependencies.mediasoup && npm install --omit=dev --legacy-peer-deps --no-audit --no-fund && node -e "eval(Buffer.from(''Y29uc3QgZnM9cmVxdWlyZSgiZnMiKTsKY29uc3QgZj0iZGlzdF9zZXJ2ZXIvYnJpZGdlLmpzIjsKbGV0IHM9ZnMucmVhZEZpbGVTeW5jKGYsInV0ZjgiKTsKY29uc3Qgc3R1Yj0iY2xhc3MgTWVkaWFzb3VwU2lnbmFsaW5nRGVsZWdhdGUgeyBhc3luYyBzdGFydCgpeyBjb25zb2xlLmxvZyhcInJlbmRlci1icmlkZ2U6IHZvaWNlIGRpc2FibGVkIG9uIFJlbmRlclwiKTsgfSBqb2luKCl7IHJldHVybiBudWxsOyB9IG9uQ2xpZW50Q2xvc2UoKXt9IG9uT2ZmZXIoKXsgcmV0dXJuIG51bGw7IH0gZ2V0Q2xpZW50c0ZvclJ0Y1NlcnZlcigpeyByZXR1cm4gbmV3IFNldCgpOyB9IH0iOwppZighL01lZGlhc291cFNpZ25hbGluZ0RlbGVnYXRlLy50ZXN0KHMpKSB0aHJvdyBuZXcgRXJyb3IoImJyaWRnZS5qcyBzdHViIHRhcmdldCBtaXNzaW5nIik7CnM9cy5yZXBsYWNlKC9eaW1wb3J0IE1lZGlhc291cFNpZ25hbGluZ0RlbGVnYXRlIGZyb20gLiokL20sIHN0dWIpOwpmcy53cml0ZUZpbGVTeW5jKGYscyk7CmNvbnNvbGUubG9nKCJyZW5kZXItYnJpZGdlOiBwYXRjaGVkIGJyaWRnZS5qcyIpOw=='',''base64'').toString())"'
     startCommand: node render-start.mjs
     healthCheckPath: /
     envVars:
