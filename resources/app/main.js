@@ -1,9 +1,9 @@
-// Hicord desktop launcher.
+// Project Plaza desktop launcher.
 // Starts the local revival server (portable PostgreSQL + Oldcord server),
 // then opens the original 2016 Discord client build (december_22_2016),
 // patched at load time to talk to this local server instead of Discord.
 //
-// Everything lives inside the hicord folder: no files, registry keys or
+// Everything lives inside the Project Plaza folder: no files, registry keys or
 // user data are shared with an installed Discord client.
 
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
@@ -19,10 +19,10 @@ const DB_NAME = 'hicord';
 
 const exeDir = path.dirname(app.getPath('exe'));
 
-// Remote mode: connect to a hosted Hicord server instead of starting the local
-// one. Set HICORD_SERVER_URL or put the URL in server-url.txt next to Hicord.exe.
+// Remote mode: connect to a hosted Project Plaza server instead of starting the local
+// one. Set PROJECT_PLAZA_SERVER_URL (or HICORD_SERVER_URL) or put the URL in server-url.txt next to Project Plaza.exe.
 function readRemoteServerUrl() {
-  let raw = (process.env.HICORD_SERVER_URL || '').trim();
+  let raw = (process.env.PROJECT_PLAZA_SERVER_URL || process.env.HICORD_SERVER_URL || '').trim();
   if (!raw) {
     try {
       raw = fs.readFileSync(path.join(exeDir, 'server-url.txt'), 'utf8').trim().split(/\r?\n/)[0].trim();
@@ -46,7 +46,7 @@ const pgData = path.join(exeDir, 'pgdata');
 const logsDir = path.join(exeDir, 'logs');
 const userDataDir = path.join(exeDir, 'user-data');
 
-app.setName('Hicord');
+app.setName('Project Plaza');
 app.setPath('userData', userDataDir);
 
 fs.mkdirSync(logsDir, { recursive: true });
@@ -59,7 +59,7 @@ let spawnedServer = false;
 function log(message) {
   const line = `[${new Date().toISOString()}] ${message}\n`;
   try {
-    fs.appendFileSync(path.join(logsDir, 'hicord.log'), line);
+    fs.appendFileSync(path.join(logsDir, 'project-plaza.log'), line);
   } catch {}
 }
 
@@ -110,11 +110,11 @@ function setupPostgres() {
       '-E', 'UTF8',
       '--locale=C',
     ]);
-    if (init.status !== 0) throw new Error('initdb failed. See logs/postgres.log and logs/hicord.log.');
+    if (init.status !== 0) throw new Error('initdb failed. See logs/postgres.log and logs/project-plaza.log.');
     startedPostgres = true;
   }
 
-  // Make sure the private cluster always uses the Hicord port and loopback only.
+  // Make sure the private cluster always uses the Project Plaza port and loopback only.
   const confPath = path.join(pgData, 'postgresql.conf');
   let pgConf = fs.readFileSync(confPath, 'utf8');
   let confChanged = false;
@@ -152,14 +152,14 @@ function setupPostgres() {
     DB_NAME,
   ]);
   if (createdb.status !== 0 && !/already exists/i.test(createdb.stderr || '')) {
-    throw new Error('Could not create the hicord database. See logs/hicord.log.');
+    throw new Error('Could not create the Project Plaza database. See logs/project-plaza.log.');
   }
 }
 
 function startServer() {
   const logPath = path.join(logsDir, 'server.log');
   const out = fs.openSync(logPath, 'a');
-  log('Starting Hicord revival server...');
+  log('Starting Project Plaza revival server...');
   serverProc = spawn(findNode(), ['dist_server/index.js'], {
     cwd: serverDir,
     windowsHide: true,
@@ -187,8 +187,8 @@ async function ensureRevivalServer() {
   setupPostgres();
   startServer();
   const ready = await waitForServer();
-  if (!ready) throw new Error('The Hicord server did not start in time. See logs/server.log.');
-  log('Hicord server is ready.');
+  if (!ready) throw new Error('The Project Plaza server did not start in time. See logs/server.log.');
+  log('Project Plaza server is ready.');
 }
 
 function stopEverything() {
@@ -211,7 +211,7 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 500,
-    title: 'Hicord',
+    title: 'Project Plaza',
     backgroundColor: '#2f3136',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     autoHideMenuBar: true,
@@ -226,10 +226,10 @@ function createWindow() {
 
   mainWindow.on('page-title-updated', (event) => {
     event.preventDefault();
-    mainWindow.setTitle('Hicord');
+    mainWindow.setTitle('Project Plaza');
   });
 
-  // External links open in the normal browser, never inside Hicord.
+  // External links open in the normal browser, never inside Project Plaza.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url) && !url.startsWith(SERVER_URL)) {
       shell.openExternal(url);
@@ -272,7 +272,7 @@ if (!app.requestSingleInstanceLock()) {
       } catch (error) {
         log(`Startup failed: ${error.message}`);
         dialog.showErrorBox(
-          'Hicord could not start',
+          'Project Plaza could not start',
           `${error.message}\n\nCheck the folder:\n${logsDir}`,
         );
         app.quit();

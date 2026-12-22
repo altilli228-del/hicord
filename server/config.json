@@ -47,8 +47,8 @@
     "watchdog": false
   },
   "instance": {
-    "name": "Hicord",
-    "description": "A separate 2016 Discord client revival running locally.",
+    "name": "Project Plaza",
+    "description": "Project Plaza is a separate 2016 Discord client revival running locally.",
     "environment": "stable",
     "legal": {
       "terms": "",

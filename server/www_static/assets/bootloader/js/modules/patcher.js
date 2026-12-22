@@ -544,7 +544,7 @@ const patcher = {
               return match;
             }
 
-            return match.split(/Discord/).join('Hicord');
+            return match.split(/Discord/).join(config.instance.name);
           });
         }
 

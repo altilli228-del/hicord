@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hicord bridge: pairs a server machine with the Vercel backend.
+"""Project Plaza bridge: pairs a server machine with the Vercel backend.
 
 What it does:
   1. Pairs this machine with the Vercel backend using a one-time pairing code.
@@ -8,8 +8,8 @@ What it does:
   3. Starts the gateway + voice worker (dist_server/bridge.js) with Node.
   4. Keeps both processes alive and restarts them when they stop.
 
-Usage (from the hicord folder on the paired machine):
-  python bridge/hicord_bridge.py --backend https://your-hicord.vercel.app --code PAIRCODE
+Usage (from the Project Plaza folder on the paired machine):
+  python bridge/hicord_bridge.py --backend https://your-project-plaza.vercel.app --code PAIRCODE
 
 Environment variables can be used instead of flags: HICORD_BACKEND_URL,
 HICORD_BRIDGE_PAIR_CODE, HICORD_BRIDGE_NAME.
@@ -31,7 +31,7 @@ TUNNEL_RE = re.compile(r"https://[a-z0-9.-]+\.trycloudflare\.com", re.IGNORECASE
 
 
 def log(message):
-    print(f"[Hicord bridge] {message}", flush=True)
+    print(f"[Project Plaza bridge] {message}", flush=True)
 
 
 def post_json(url, body, token=None, timeout=30):
@@ -148,7 +148,7 @@ def start_worker(node, server_dir, env):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Pair this machine with a Hicord Vercel backend.")
+    parser = argparse.ArgumentParser(description="Pair this machine with a Project Plaza Vercel backend.")
     parser.add_argument("--backend", default=os.environ.get("HICORD_BACKEND_URL", ""), help="Backend URL, e.g. https://hicord.vercel.app")
     parser.add_argument("--code", default=os.environ.get("HICORD_BRIDGE_PAIR_CODE", ""), help="Pairing code (HICORD_BRIDGE_PAIR_CODE)")
     parser.add_argument("--name", default=os.environ.get("HICORD_BRIDGE_NAME", socket.gethostname()), help="Name shown for this machine")
@@ -253,5 +253,5 @@ if __name__ == "__main__":
     try:
         main()
     except RuntimeError as error:
-        print(f"[Hicord bridge] ERROR: {error}", file=sys.stderr)
+        print(f"[Project Plaza bridge] ERROR: {error}", file=sys.stderr)
         sys.exit(1)

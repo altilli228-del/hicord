@@ -31,7 +31,7 @@ router.delete('/:platform/:connectionid', async (req, res) => {
         if (!config) {
             return res.status(400).json({
                 code: 400,
-                message: 'This platform is not currently supported by Oldcord. Try again later.',
+                message: 'This platform is not currently supported by Project Plaza. Try again later.',
             }); //figure this out
         }
         const connection = await global.database.getConnectionById(connectionid);
@@ -63,7 +63,7 @@ router.patch('/:platform/:connectionid', async (req, res) => {
         if (!config) {
             return res.status(400).json({
                 code: 400,
-                message: 'This platform is not currently supported by Oldcord. Try again later.',
+                message: 'This platform is not currently supported by Project Plaza. Try again later.',
             });
         }
         const connection = await global.database.getConnectionById(connectionid);

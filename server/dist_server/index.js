@@ -559,7 +559,7 @@ if (global.config.serveDesktopClient) {
     const desktop = require('./api/desktop');
     app.use(desktop);
 }
-// Public Hicord website (2016 discord.com layout + account registration).
+// Public Project Plaza website (2016 discord.com layout + account registration).
 const websiteDir = path.join(process.cwd(), 'website');
 const sendWebsitePage = (res, name) => res.sendFile(path.join(websiteDir, name), { dotfiles: 'allow' });
 const setClientCookie = (res) => {

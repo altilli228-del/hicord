@@ -1,4 +1,4 @@
-// Copies the Hicord server runtime into this Vercel project.
+// Copies the Project Plaza server runtime into this Vercel project.
 // Run from hicord/vercel:  node prepare.mjs
 import fs from 'fs';
 import path from 'path';

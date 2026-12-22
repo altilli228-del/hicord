@@ -1,4 +1,4 @@
-// Starts Hicord in public mode:
+// Starts Project Plaza in public mode:
 //   1. local PostgreSQL (port 5433, same database as the desktop app)
 //   2. local revival server on 127.0.0.1:1337 with the public URL configured
 //   3. a Cloudflare quick tunnel (HTTPS) that exposes the server to the internet
@@ -58,7 +58,7 @@ function checkServer(timeoutMs = 1200) {
 
 function setupPostgres() {
   if (!fs.existsSync(path.join(pgData, 'PG_VERSION'))) {
-    throw new Error('No Hicord database found. Start Hicord.exe once first so it creates pgdata/.');
+    throw new Error('No Project Plaza database found. Start Project Plaza.exe once first so it creates pgdata/.');
   }
   const confPath = path.join(pgData, 'postgresql.conf');
   let pgConf = fs.readFileSync(confPath, 'utf8');
@@ -86,7 +86,7 @@ function setupPostgres() {
 
 function startTunnel() {
   if (!fs.existsSync(cloudflaredExe)) {
-    return Promise.reject(new Error('cloudflared.exe is missing from the Hicord folder.'));
+    return Promise.reject(new Error('cloudflared.exe is missing from the Project Plaza folder.'));
   }
   if (fs.existsSync(path.join(logsDir, 'tunnel.log'))) {
     fs.writeFileSync(path.join(logsDir, 'tunnel.log'), '');
@@ -162,7 +162,7 @@ async function waitForPublicDns(publicUrl, timeoutMs = 25000) {
 function startServer(publicUrl) {
   const logPath = path.join(logsDir, 'public-server.log');
   const out = fs.openSync(logPath, 'a');
-  logLine('Starting Hicord server in public mode...');
+  logLine('Starting Project Plaza server in public mode...');
   fs.appendFileSync(logPath, `\n===== public start ${new Date().toISOString()} (${publicUrl}) =====\n`);
   serverProc = spawn(nodeExe, ['dist_server/index.js'], {
     cwd: serverDir,
@@ -210,13 +210,13 @@ function stopEverything() {
     runQuiet(path.join(pgBin, 'pg_ctl.exe'), ['stop', '-D', pgData, '-m', 'fast', '-w']);
     startedPostgres = false;
   }
-  logLine('Hicord public mode stopped.');
+  logLine('Project Plaza public mode stopped.');
 }
 
 async function main() {
-  logLine('Hicord public mode');
+  logLine('Project Plaza public mode');
   if (await checkServer()) {
-    throw new Error('A server is already running on port 1337 (for example Hicord.exe). Close it first, then start public mode again.');
+    throw new Error('A server is already running on port 1337 (for example Project Plaza.exe). Close it first, then start public mode again.');
   }
   setupPostgres();
   let publicUrl = null;
@@ -236,9 +236,9 @@ async function main() {
   } catch { }
   startServer(publicUrl);
   const ready = await waitForServer();
-  if (!ready) throw new Error('The Hicord server did not start in time. See logs/public-server.log.');
-  logLine('Hicord is now public at: ' + publicUrl);
-  logLine('Keep this window open while Hicord is public. Press Ctrl+C to stop.');
+  if (!ready) throw new Error('The Project Plaza server did not start in time. See logs/public-server.log.');
+  logLine('Project Plaza is now public at: ' + publicUrl);
+  logLine('Keep this window open while Project Plaza is public. Press Ctrl+C to stop.');
 }
 
 process.on('SIGINT', () => { stopEverything(); process.exit(0); });
@@ -246,7 +246,7 @@ process.on('SIGTERM', () => { stopEverything(); process.exit(0); });
 process.on('exit', () => { if (!stopping) stopEverything(); });
 
 main().catch((error) => {
-  console.error('[Hicord] ' + error.message);
+  console.error('[Project Plaza] ' + error.message);
   try {
     fs.appendFileSync(path.join(logsDir, 'public.log'), `[${new Date().toISOString()}] ERROR: ${error.message}\n`);
   } catch { }

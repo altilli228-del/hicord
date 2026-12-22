@@ -19,7 +19,7 @@ router.get('/directory/:id', (req, res) => {
             premium_carousel: [
                 {
                     sku_id: SKU_ID,
-                    tagline: 'Included with Oldcord Nitro',
+                    tagline: 'Included with Project Plaza Nitro',
                 },
             ],
             featured: [{ type: 1, sku_id: SKU_ID }],

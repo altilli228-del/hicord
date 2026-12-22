@@ -1,4 +1,4 @@
-// Hicord account registration form (talks to the local revival API).
+// Project Plaza account registration form (talks to the local revival API).
 (function () {
   var form = document.getElementById('register-form');
   if (!form) return;
@@ -73,7 +73,7 @@
         if (emailOut) emailOut.textContent = email;
       })
       .catch(function () {
-        showError('Could not reach the Hicord server. Try again.');
+        showError('Could not reach the Project Plaza server. Try again.');
         button.disabled = false;
         button.textContent = 'Register';
       });

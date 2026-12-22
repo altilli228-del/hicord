@@ -1,4 +1,4 @@
-// Start script for the Hicord gateway/voice bridge on Render (or any free
+// Start script for the Project Plaza gateway/voice bridge on Render (or any free
 // Node host). It pairs with the Vercel backend using HICORD_BRIDGE_PAIR_CODE,
 // copies the returned database URL and secrets into the environment, then
 // starts dist_server/bridge.js.

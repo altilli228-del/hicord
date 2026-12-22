@@ -1,6 +1,6 @@
-/* Hicord additions on top of the 2016 discord.com stylesheet (site.css). */
+/* Project Plaza additions on top of the 2016 discord.com stylesheet (site.css). */
 
-section#landing-hero .buttons .hicord-register-hero {
+section#landing-hero .buttons .project-plaza-register-hero {
   margin-right: 0;
 }
 
@@ -25,7 +25,7 @@ section#landing-hero .callout .callout-text {
 
 /* ---------- Register / verify pages ---------- */
 
-body.hicord-auth {
+body.plaza-auth {
   margin: 0;
   min-height: 100vh;
   background: #7289da;
@@ -33,22 +33,22 @@ body.hicord-auth {
   color: #4f545c;
 }
 
-.hicord-auth a {
+.plaza-auth a {
   color: #7289da;
   text-decoration: none;
 }
 
-.hicord-auth a:hover {
+.plaza-auth a:hover {
   text-decoration: underline;
 }
 
-.hicord-auth-header {
+.plaza-auth-header {
   background: #7289da;
   color: #fff;
   font-size: 14px;
 }
 
-.hicord-auth-header-inner {
+.plaza-auth-header-inner {
   margin: 0 auto;
   max-width: 1600px;
   padding: 0 30px;
@@ -58,24 +58,24 @@ body.hicord-auth {
   box-sizing: border-box;
 }
 
-.hicord-auth-header .brand {
+.plaza-auth-header .brand {
   display: flex;
   align-items: center;
   margin-right: 34px;
 }
 
-.hicord-auth-header .spacer {
+.plaza-auth-header .spacer {
   flex: 1;
 }
 
-.hicord-auth-header a.link {
+.plaza-auth-header a.link {
   color: #fff;
   opacity: 0.85;
   padding: 15px 0 15px 20px;
   font-weight: 500;
 }
 
-.hicord-auth-header a.link:hover {
+.plaza-auth-header a.link:hover {
   opacity: 1;
   text-decoration: none;
 }

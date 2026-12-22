@@ -1,14 +1,27 @@
 .auth-copyright::after {
   font-weight: bold;
   font-size: 12px;
-  content: " This is not official Discord. Oldcord is an old Discord historical preservation/revival project and is not affiliated with or endorsed by Discord, Inc. Do not login with your Discord account.";
+  content: " This is not official Discord. Project Plaza is an old Discord historical preservation project and is not affiliated with or endorsed by Discord, Inc. Do not login with your Discord account.";
 }
 
-.auth-inner .auth-logo {
-  width: 168px !important;
-  height: 168px !important;
-  background: url("/assets/logo2017.svg") !important;
-  background-size: 168px 168px !important;
+.auth-inner .auth-brand {
+  background: #1b1c1e url("/assets/project-plaza-banner.webp") center / contain no-repeat !important;
+  flex: 0 0 230px !important;
+  padding: 0 !important;
+  width: 230px !important;
+}
+
+.auth-inner .auth-brand-inner {
+  display: none !important;
+}
+
+@media (max-width: 830px) {
+  .auth-inner .auth-brand {
+    background-size: cover !important;
+    flex-basis: 100% !important;
+    height: 60px !important;
+    width: 100% !important;
+  }
 }
 
 .auth-name {

@@ -1,4 +1,4 @@
-# Render Blueprint: free web service that runs the Hicord gateway/voice bridge.
+# Render Blueprint: free web service that runs the Project Plaza gateway/voice bridge.
 # The REST backend, website and Blob storage run on Vercel; the database is Neon.
 # Create it at https://dashboard.render.com/blueprints with this public repo.
 services:

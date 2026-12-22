@@ -1,7 +1,7 @@
 export const Config = {
   // Serve client files from the same host as the client itself (through the
-  // Hicord server's asset cache). This avoids cross-origin fetch failures in
-  // normal browsers when Hicord is opened through a public URL.
+  // Project Plaza server's asset cache). This avoids cross-origin fetch failures in
+  // normal browsers when Project Plaza is opened through a public URL.
   assets_cdn_url: location.origin,
 
   async load() {

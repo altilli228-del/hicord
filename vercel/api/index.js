@@ -29,7 +29,7 @@ export default async function handler(req, res) {
         app(req, res);
     }
     catch (error) {
-        console.error('[HICORD] Serverless init failed:', error);
+        console.error('[PROJECT PLAZA] Serverless init failed:', error);
         res.statusCode = 500;
         res.setHeader('content-type', 'application/json');
         res.end(JSON.stringify({ code: 500, message: 'Server failed to start' }));

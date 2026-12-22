@@ -15,5 +15,5 @@ const server = http.createServer((req, res) => {
     });
 });
 server.listen(port, '127.0.0.1', () => {
-    console.log(`[Hicord Vercel dev] http://127.0.0.1:${port}`);
+    console.log(`[Project Plaza Vercel dev] http://127.0.0.1:${port}`);
 });

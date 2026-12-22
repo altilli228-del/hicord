@@ -1,4 +1,4 @@
-// Vercel serverless entry for the Hicord REST backend, website and client shell.
+// Vercel serverless entry for the Project Plaza REST backend, website and client shell.
 // Long-lived gateway/voice connections run on paired bridge workers (see bridge.js).
 import express from 'express';
 import cookieParser from 'cookie-parser';
@@ -338,7 +338,7 @@ export function createServerlessApp() {
     app.use('/assets', express.static(path.join(process.cwd(), 'www_dynamic', 'assets')));
     app.use('/assets/:asset', assetsMiddleware);
 
-    // Public Hicord website.
+    // Public Project Plaza website.
     app.use('/website-assets', express.static(path.join(websiteDir, 'assets')));
     app.get('/flags/:file', (req, res) => {
         const file = path.basename(req.params.file);

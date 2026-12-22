@@ -1,4 +1,4 @@
-// Hicord gateway + voice bridge worker.
+// Project Plaza gateway + voice bridge worker.
 //
 // This process runs on the paired machine (started by the Python bridge).
 // It serves the WebSocket gateway at /gateway and the voice/RTC signaling
@@ -199,7 +199,7 @@ async function main() {
         // Health check and simple status page (Render checks GET /).
         if (req.method === 'GET' || req.method === 'HEAD') {
             res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-            res.end(req.method === 'HEAD' ? undefined : `Hicord bridge is running. Gateway: ${gatewayUrl}`);
+            res.end(req.method === 'HEAD' ? undefined : `Project Plaza bridge is running. Gateway: ${gatewayUrl}`);
             return;
         }
         res.writeHead(405, { 'content-type': 'text/plain; charset=utf-8' });

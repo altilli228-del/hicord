@@ -99,7 +99,7 @@
   "replaceDiscordText": {
     "target": "all",
     "name": "Replace \"Discord\" Text",
-    "description": "Replaces the text \"Discord\" with the instance name (\"Hicord\") (Options coming soon!)",
+    "description": "Replaces the text \"Discord\" with the instance name (\"Project Plaza\") (Options coming soon!)",
     "authors": [
       "Oldcord Team"
     ],

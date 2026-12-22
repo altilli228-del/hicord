@@ -16,7 +16,7 @@ router.get('/:platform/authorize', async (req, res) => {
     if (!checkPlatform) {
         return res.status(400).json({
             code: 400,
-            message: 'This platform is not currently supported by Oldcord. Try again later.',
+            message: 'This platform is not currently supported by Project Plaza. Try again later.',
         });
     }
     pendingCallback.push({
