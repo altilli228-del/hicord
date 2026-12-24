@@ -429,7 +429,7 @@ export function createServerlessApp() {
     // Large attachment uploads are relayed by the Cloudflare worker, which
     // forwards small or already-stored requests to this internal path.
     app.use((req, _res, next) => {
-        const relayMatch = /^\/api\/v6\/_relay\/channels\/([^/]+)\/messages(\/.*)?$/.exec(req.url);
+        const relayMatch = /^\/api\/v6\/_relay\/channels\/([^/]+)\/messages(\/.*)?(\?.*)?$/.exec(req.url);
         if (relayMatch) {
             req.url = `/api/v6/channels/${relayMatch[1]}/messages${relayMatch[2] || ''}`;
         }
