@@ -8,8 +8,8 @@ export const utils = {
   },
 
   loadLog(message, status = 'info') {
-    const logsElement = document.getElementById('oldcord-loading-logs');
-    if (!logsElement) return;
+    // Bootloader logs are hidden on website and client.
+    return;
 
     const shouldShow = status !== 'info' || this.isDebugMode();
 
@@ -39,7 +39,7 @@ export const utils = {
 
   getDefaultClientBuild() {
     const parts = `; ${document.cookie}`.split('; default_client_build=');
-    return parts.length === 2 ? parts.pop().split(';').shift() : 'october_5_2017';
+    return parts.length === 2 ? parts.pop().split(';').shift() : 'december_22_2016';
   },
 
   setCookie(name, value) {

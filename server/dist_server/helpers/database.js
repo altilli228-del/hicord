@@ -26,42 +26,19 @@ function buildPoolConfig() {
 }
 const db_config = buildPoolConfig();
 const pool = new Pool(db_config);
-const cache = {};
 async function runQuery(queryString, values = []) {
-    //ngl chat gpt helped me fix the caching on this - and suggested i used multiple clients from a pool instead, hopefully this does something useful lol
-    // TODO pls refactor all this shit my brain will explode help
     const query = {
         text: queryString,
         values: values,
     };
-    const cacheKey = JSON.stringify(query);
     const client = await pool.connect();
     let isWriteQuery = false;
     try {
         isWriteQuery = /INSERT\s+INTO|UPDATE|DELETE\s+FROM/i.test(queryString);
         if (isWriteQuery)
             await client.query('BEGIN');
-        if (/SELECT\s+\*\s+FROM/i.test(queryString) && process.env.HICORD_SERVERLESS !== '1') {
-            if (cache[cacheKey]) {
-                return cache[cacheKey];
-            }
-        }
-        if (isWriteQuery) {
-            const tableNameMatch = queryString.match(/(?:FROM|INTO|UPDATE)\s+(\S+)/i);
-            const tableName = tableNameMatch ? tableNameMatch[1] : null;
-            if (tableName) {
-                for (const key in cache) {
-                    if (key.includes(tableName)) {
-                        delete cache[key];
-                    }
-                }
-            }
-        }
         const result = await client.query(query);
         const rows = result.rows;
-        if (/SELECT\s+\*\s+FROM/i.test(queryString) && rows.length > 0 && process.env.HICORD_SERVERLESS !== '1') {
-            cache[cacheKey] = rows;
-        }
         if (isWriteQuery) {
             await client.query('COMMIT');
         }
@@ -707,21 +684,6 @@ const database = {
                 'please-read-me',
                 0,
             ]);
-            await database.runQuery(`INSERT INTO messages (guild_id, message_id, channel_id, author_id, content, edited_timestamp, mention_everyone, nonce, timestamp, tts, embeds)
-                SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
-                WHERE NOT EXISTS (SELECT 1 FROM messages WHERE message_id = $2)`, [
-                '643945264868098049',
-                '643945264868098049',
-                '643945264868098049',
-                '643945264868098049',
-                `Hey! It looks like you're using a client build that isn't supported by this guild. Your current build is from [YEAR] (if this shows the current year, you are either running a third party client or mobile client). Please check the channel topic or guild name for more details.`,
-                null,
-                0,
-                '643945264868098049',
-                new Date().toISOString(),
-                0,
-                '[]',
-            ]);
             await database.runQuery(`INSERT INTO users (id, username, discriminator, email, password, token, created_at, avatar, bot, flags)
                 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
                 WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = $1)`, [
@@ -1141,7 +1103,7 @@ const database = {
     getGuildMemberByID: async (guild_id, user_id) => {
         try {
             const rows = await database.runQuery(`
-               SELECT m.guild_id, m.user_id, m.nick, m.roles, m.joined_at, m.deaf, m.mute, u.username, u.discriminator, u.id as user_id_real, u.avatar, u.bot, u.flags FROM members AS m INNER JOIN users AS u ON u.id = m.user_id WHERE m.guild_id = $1 AND m.user_id = $2
+               SELECT m.guild_id, m.user_id, m.nick, m.roles, m.joined_at, m.deaf, m.mute, u.username, u.discriminator, u.id as user_id_real, u.avatar, u.bot, u.flags, u.premium FROM members AS m INNER JOIN users AS u ON u.id = m.user_id WHERE m.guild_id = $1 AND m.user_id = $2
             `, [guild_id, user_id]);
             if (rows === null || rows.length === 0) {
                 return null;
@@ -1161,7 +1123,8 @@ const database = {
                     avatar: row.avatar,
                     bot: row.bot,
                     flags: row.flags,
-                    premium: true,
+                    premium: row.premium === true || row.premium === 't' || row.premium === 1,
+                    premium_type: (row.premium === true || row.premium === 't' || row.premium === 1) ? 2 : 0,
                 },
             };
             return member;
@@ -1175,7 +1138,7 @@ const database = {
         try {
             const rows = await database.runQuery(`SELECT 
           m.guild_id, m.user_id, m.nick, m.roles, m.joined_at, m.deaf, m.mute, 
-          u.username, u.discriminator, u.id AS user_id_real, u.avatar, u.bot, u.flags 
+          u.username, u.discriminator, u.id AS user_id_real, u.avatar, u.bot, u.flags, u.premium 
         FROM members AS m 
         INNER JOIN users AS u ON u.id = m.user_id 
         WHERE m.guild_id = $1 
@@ -1194,7 +1157,8 @@ const database = {
                     avatar: row.avatar,
                     bot: row.bot,
                     flags: row.flags,
-                    premium: true,
+                    premium: row.premium === true || row.premium === 't' || row.premium === 1,
+                    premium_type: (row.premium === true || row.premium === 't' || row.premium === 1) ? 2 : 0,
                 };
                 const member = {
                     user: miniUser,
@@ -1242,7 +1206,7 @@ const database = {
                     presences: guild.presences,
                 };
             }
-            const rows = await database.runQuery(`SELECT m.guild_id, m.user_id, m.nick, m.roles, m.joined_at, m.deaf, m.mute, u.username, u.discriminator, u.id AS user_id_real, u.avatar, u.bot, u.flags FROM members AS m INNER JOIN users AS u ON u.id = m.user_id WHERE m.guild_id = $1`, [guild.id]);
+            const rows = await database.runQuery(`SELECT m.guild_id, m.user_id, m.nick, m.roles, m.joined_at, m.deaf, m.mute, u.username, u.discriminator, u.id AS user_id_real, u.avatar, u.bot, u.flags, u.premium FROM members AS m INNER JOIN users AS u ON u.id = m.user_id WHERE m.guild_id = $1`, [guild.id]);
             if (rows === null || rows.length === 0) {
                 return { members: [], presences: [] };
             }
@@ -1261,7 +1225,8 @@ const database = {
                     avatar: row.avatar,
                     bot: row.bot,
                     flags: row.flags,
-                    premium: true,
+                    premium: row.premium === true || row.premium === 't' || row.premium === 1,
+                    premium_type: (row.premium === true || row.premium === 't' || row.premium === 1) ? 2 : 0,
                 };
                 let member_roles = JSON.parse(row.roles) ?? [];
                 if (guildRoles && guildRoles.length > 0) {
@@ -1885,7 +1850,7 @@ const database = {
     getWebhookById: async (webhook_id) => {
         try {
             const rows = await database.runQuery(`
-                SELECT w.*, u.username, u.discriminator, u.id as user_id, u.avatar as user_avatar, u.flags FROM webhooks AS w INNER JOIN users AS u ON w.creator_id = u.id WHERE w.id = $1
+                SELECT w.*, u.username, u.discriminator, u.id as user_id, u.avatar as user_avatar, u.flags, u.premium FROM webhooks AS w INNER JOIN users AS u ON w.creator_id = u.id WHERE w.id = $1
             `, [webhook_id]);
             if (rows != null && rows.length > 0) {
                 const row = rows[0];
@@ -1903,7 +1868,8 @@ const database = {
                         avatar: row.user_avatar,
                         bot: false,
                         flags: row.flags,
-                        premium: true,
+                        premium: row.premium === true || row.premium === 't' || row.premium === 1,
+                        premium_type: (row.premium === true || row.premium === 't' || row.premium === 1) ? 2 : 0,
                     },
                     type: 1,
                     application_id: null,
@@ -2183,7 +2149,7 @@ const database = {
                 await database.runQuery(`DELETE FROM relationships WHERE (user_id_1 = $1 AND user_id_2 = $2) OR (user_id_2 = $1 AND user_id_1 = $2)`, [user_id, relationship.id]);
             }
             else {
-                await database.runQuery(`UPDATE relationships SET type = $1 WHERE user_id_1 = $2 OR user_id_2 = $2`, [relationship.type, user_id]);
+                await database.runQuery(`UPDATE relationships SET type = $1 WHERE (user_id_1 = $2 AND user_id_2 = $3) OR (user_id_2 = $2 AND user_id_1 = $3)`, [relationship.type, user_id, relationship.id]);
             }
             return true;
         }
@@ -2319,7 +2285,7 @@ const database = {
                     };
                 }
             }
-            await database.runQuery(`INSERT INTO channels (id, type, parent_id, guild_id, topic, last_message_id, permission_overwrites, name, position) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [channel_id, type, parent_id, guild_id, null, '0', null, name, 0]);
+            await database.runQuery(`INSERT INTO channels (id, type, parent_id, guild_id, topic, last_message_id, permission_overwrites, name, position) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [channel_id, type, parent_id, guild_id, null, '0', null, name, position]);
             return {
                 id: channel_id,
                 name: name,
@@ -2822,7 +2788,7 @@ const database = {
     },
     getUsersBots: async (user) => {
         try {
-            const rows = await database.runQuery(`SELECT a.*, b.id AS bot_id, b.username AS bot_username, b.discriminator AS bot_discriminator, b.avatar AS bot_avatar, b.public, b.require_code_grant, o.username AS owner_username,  o.discriminator AS owner_discriminator,  o.id AS owner_id,  o.avatar AS owner_avatar,  o.flags AS owner_flags FROM applications AS a JOIN bots AS b ON a.id = b.application_id JOIN users AS o ON a.owner_id = o.id WHERE a.owner_id = $1`, [user.id]);
+            const rows = await database.runQuery(`SELECT a.*, b.id AS bot_id, b.username AS bot_username, b.discriminator AS bot_discriminator, b.avatar AS bot_avatar, b.public, b.require_code_grant, o.username AS owner_username,  o.discriminator AS owner_discriminator,  o.id AS owner_id,  o.avatar AS owner_avatar,  o.flags AS owner_flags, o.premium AS owner_premium FROM applications AS a JOIN bots AS b ON a.id = b.application_id JOIN users AS o ON a.owner_id = o.id WHERE a.owner_id = $1`, [user.id]);
             if (rows == null || rows.length == 0) {
                 return [];
             }
@@ -2850,7 +2816,8 @@ const database = {
                             avatar: row.owner_avatar,
                             bot: false,
                             flags: row.owner_flags,
-                            premium: true,
+                            premium: row.owner_premium === true || row.owner_premium === 't' || row.owner_premium === 1,
+                            premium_type: (row.owner_premium === true || row.owner_premium === 't' || row.owner_premium === 1) ? 2 : 0,
                         },
                     },
                 });
@@ -3166,7 +3133,7 @@ const database = {
             const rawWebhookIds = ids.filter((id) => id.startsWith('WEBHOOK_'));
             let bots = [];
             if (humanIds.length > 0) {
-                const rows = (await database.runQuery(`SELECT id, username, discriminator, avatar, flags FROM users WHERE id = ANY($1::text[])`, [humanIds])) ?? [];
+                const rows = (await database.runQuery(`SELECT id, username, discriminator, avatar, flags, premium FROM users WHERE id = ANY($1::text[])`, [humanIds])) ?? [];
                 const foundHumanIds = new Set(rows.map((row) => row.id));
                 bots = humanIds.filter((id) => !foundHumanIds.has(id));
                 for (const row of rows) {
@@ -3178,7 +3145,8 @@ const database = {
                         avatar: row.avatar,
                         bot: false,
                         flags: row.flags,
-                        premium: true,
+                        premium: row.premium === true || row.premium === 't' || row.premium === 1,
+                        premium_type: (row.premium === true || row.premium === 't' || row.premium === 1) ? 2 : 0,
                     });
                 }
             }
@@ -3199,7 +3167,8 @@ const database = {
                         avatar: row.avatar,
                         bot: true,
                         flags: 0,
-                        premium: true,
+                        premium: false,
+                        premium_type: 0,
                     });
                 }
             }

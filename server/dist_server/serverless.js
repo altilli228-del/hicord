@@ -11,6 +11,7 @@ import bridgeApi from './api/bridge.js';
 import errors from './helpers/consts/errors.js';
 import database from './helpers/database.js';
 import bridgeBus from './helpers/bridgeBus.js';
+import { resolveGatewayUrl } from './helpers/resolveGateway.js';
 import * as storage from './helpers/storage.js';
 import { apiVersionMiddleware, assetsMiddleware, clientMiddleware, corsMiddleware } from './helpers/middlewares.js';
 import globalUtils from './helpers/utils/globalutils.js';
@@ -159,6 +160,35 @@ export function createServerlessApp() {
     };
     app.use(ensureDatabase);
 
+    app.put(/^\/upload\/(.*)$/, async (req, res) => {
+        try {
+            const secret = process.env.HICORD_CF_UPLOAD_SECRET || '';
+            if (secret && req.headers['x-upload-secret'] !== secret) {
+                return res.status(403).send('Forbidden');
+            }
+            const encodedPath = req.params[0] || '';
+            const key = encodedPath.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } }).join('/');
+            if (!key || key.includes('..')) {
+                return res.status(400).send('Bad key');
+            }
+            const parts = key.split('/');
+            const filePath = path.join(process.cwd(), 'www_dynamic', ...parts);
+            fs.mkdirSync(path.dirname(filePath), { recursive: true });
+            const chunks = [];
+            req.on('data', (c) => chunks.push(c));
+            req.on('end', () => {
+                try {
+                    fs.writeFileSync(filePath, Buffer.concat(chunks));
+                    res.status(200).send('OK');
+                } catch (e) {
+                    res.status(500).send('Write failed');
+                }
+            });
+            req.on('error', () => res.status(500).send('Read failed'));
+        } catch (e) {
+            res.status(500).send('Internal error');
+        }
+    });
     app.use(express.json({ limit: '10mb' }));
     app.use(express.text({ limit: '10mb' }));
     app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -237,6 +267,13 @@ export function createServerlessApp() {
     });
 
     // Attachments: stored in Vercel Blob (or local disk in dev).
+    // Older rows may contain an extra /attachments prefix.
+    app.use((req, _res, next) => {
+        if (req.url.startsWith('/attachments/attachments/')) {
+            req.url = req.url.replace('/attachments/attachments/', '/attachments/');
+        }
+        next();
+    });
     app.get('/attachments/:guildid/:channelid/:filename', async (req, res) => {
         const first = path.basename(req.params.guildid);
         const second = path.basename(req.params.channelid);
@@ -319,7 +356,11 @@ export function createServerlessApp() {
     // Proxy archived client bundles through this origin.
     app.get(/^\/assets\/clients\/.+/, async (req, res) => {
         try {
-            const upstream = await fetch('https://cdn.oldcordapp.com' + req.path);
+            const localPath = path.join(process.cwd(), 'www_dynamic', req.path);
+            if (fs.existsSync(localPath)) {
+                return res.sendFile(localPath, { dotfiles: 'allow' });
+            }
+            const upstream = await fetch('https://cdn.oldcordapp.com' + req.path, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' } });
             const upstreamType = (upstream.headers.get('content-type') || '').toLowerCase();
             if (!upstream.ok || (upstreamType.includes('text/html') && !/\.html?$/i.test(req.path))) {
                 return res.status(404).send('File not found');
@@ -385,15 +426,31 @@ export function createServerlessApp() {
             .catch(() => res.status(404).send('File not found'));
     });
 
+    // Large attachment uploads are relayed by the Cloudflare worker, which
+    // forwards small or already-stored requests to this internal path.
+    app.use((req, _res, next) => {
+        const relayMatch = /^\/api\/v6\/_relay\/channels\/([^/]+)\/messages(\/.*)?$/.exec(req.url);
+        if (relayMatch) {
+            req.url = `/api/v6/channels/${relayMatch[1]}/messages${relayMatch[2] || ''}`;
+        }
+        next();
+    });
+
     // Bridge pairing API (no client cookie / release_date requirements).
     app.use('/api/bridge', bridgeApi);
     app.use('/api', apiVersionMiddleware, router);
     app.get('/.well-known/spacebar', (req, res) => {
         res.json({ api: `${req.protocol}://${req.get('host')}/api` });
     });
+    if (!config.serve_selector) {
+        app.get('/selector', (_req, res) => {
+            setClientCookie(res);
+            return res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
+        });
+    }
     if (config.serve_selector) {
         app.get('/selector', (req, res) => {
-            res.cookie('default_client_build', config.default_client_build || 'october_5_2017', {
+            res.cookie('default_client_build', config.default_client_build || 'december_22_2016', {
                 maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
             });
             return res.send(fs.readFileSync('./www_static/assets/selector/index.html', 'utf8'));
@@ -405,20 +462,20 @@ export function createServerlessApp() {
             return;
         }
         if (!req.query.release_date) {
-            req.query.release_date = config.default_client_build || 'october_5_2017';
+            req.query.release_date = config.default_client_build || 'december_22_2016';
         }
         res.cookie('release_date', req.query.release_date, {
             maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
         });
-        res.cookie('default_client_build', config.default_client_build || 'october_5_2017', {
+        res.cookie('default_client_build', config.default_client_build || 'december_22_2016', {
             maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
         });
-        res.redirect('/app');
+        res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
     });
     app.get('/app', (_req, res) => {
-        return res.sendFile(path.join(process.cwd(), 'www_static', 'assets', 'bootloader', 'index.html'), { dotfiles: 'allow' });
+        return res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
     });
-    app.get('/channels/:guildid/:channelid', (_req, res) => res.redirect('/app'));
+    app.get('/channels/:guildid/:channelid', (_req, res) => res.sendFile(path.join(process.cwd(), 'www_static', 'assets', 'bootloader', 'index.html'), { dotfiles: 'allow' }));
     app.get('/instance', async (req, res) => {
         let gatewayUrl = null;
         try {
@@ -428,6 +485,9 @@ export function createServerlessApp() {
             }
         }
         catch { }
+        if (!gatewayUrl) {
+            gatewayUrl = await resolveGatewayUrl();
+        }
         res.json({
             instance: config.instance,
             custom_invite_url: config.custom_invite_url == '' ? global.full_url + '/invite' : config.custom_invite_url,
@@ -441,7 +501,7 @@ export function createServerlessApp() {
     app.get(/.*/, (req, res) => {
         try {
             if (!config.require_release_date_cookie && !req.client_build) {
-                req.client_build = config.default_client_build || 'october_5_2017';
+                req.client_build = config.default_client_build || 'december_22_2016';
             }
             res.sendFile(path.join(process.cwd(), 'www_static', 'assets', 'bootloader', 'index.html'), { dotfiles: 'allow' });
         }

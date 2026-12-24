@@ -27,8 +27,22 @@ const MIME_TYPES = {
     '.js': 'application/octet-stream',
 };
 
+function workerBaseUrl() {
+    // Accept both "https://host" and "https://host/attachments" forms and
+    // always build one /attachments segment in the public URL.
+    return (process.env.HICORD_CF_WORKER_URL || '').replace(/\/$/, '').replace(/\/attachments$/, '');
+}
+
+function workerSecret() {
+    return process.env.HICORD_CF_UPLOAD_SECRET || '';
+}
+
+export function workerRemote() {
+    return Boolean(workerBaseUrl());
+}
+
 export function storageRemote() {
-    return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    return Boolean(process.env.BLOB_READ_WRITE_TOKEN || workerBaseUrl());
 }
 
 export function mimeForKey(key) {
@@ -36,6 +50,10 @@ export function mimeForKey(key) {
 }
 
 export function publicBaseUrl() {
+    const worker = workerBaseUrl();
+    if (worker) {
+        return worker;
+    }
     const envUrl =
         process.env.HICORD_PUBLIC_URL ||
         (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
@@ -74,6 +92,22 @@ async function blobSdk() {
 
 // Save a file. Returns { key, url } where url is the public Blob URL (or null on disk).
 export async function save(key, buffer) {
+    const worker = workerBaseUrl();
+    if (worker) {
+        const encoded = key.split('/').map(encodeURIComponent).join('/');
+        const response = await fetch(`${worker}/upload/${encoded}`, {
+            method: 'PUT',
+            headers: {
+                'x-upload-secret': workerSecret(),
+                'content-type': mimeForKey(key),
+            },
+            body: buffer,
+        });
+        if (!response.ok) {
+            throw new Error(`Cloudflare upload failed (${response.status})`);
+        }
+        return { key, url: `${worker}/${encoded}` };
+    }
     if (!storageRemote()) {
         const filePath = localPath(key);
         mkdirSync(path.dirname(filePath), { recursive: true });
@@ -94,6 +128,13 @@ export async function save(key, buffer) {
 // Resolve a key or key prefix to a readable source.
 // Returns { local: absolutePath } or { url } or null.
 export async function resolve(keyOrPrefix, exact = false) {
+    const worker = workerBaseUrl();
+    if (worker) {
+        const encoded = keyOrPrefix.split('/').map(encodeURIComponent).join('/');
+        const url = `${worker}/${encoded}`;
+        const response = await fetch(url, { method: 'HEAD' });
+        return response.ok ? { url } : null;
+    }
     if (!storageRemote()) {
         const fullPath = localPath(keyOrPrefix);
         if (exact) {
@@ -147,6 +188,15 @@ export async function read(keyOrPrefix, exact = true) {
 }
 
 export async function remove(keyOrPrefix, exact = false) {
+    const worker = workerBaseUrl();
+    if (worker) {
+        const encoded = keyOrPrefix.split('/').map(encodeURIComponent).join('/');
+        await fetch(`${worker}/upload/${encoded}${exact ? '' : '?prefix=1'}`, {
+            method: 'DELETE',
+            headers: { 'x-upload-secret': workerSecret() },
+        });
+        return;
+    }
     if (!storageRemote()) {
         try {
             const source = await resolve(keyOrPrefix, exact);

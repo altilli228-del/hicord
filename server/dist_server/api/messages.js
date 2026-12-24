@@ -70,6 +70,14 @@ router.post('/', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), handleJsonAndMul
     try {
         const account = req.account;
         const author = account;
+        // Large uploads come from the Cloudflare relay as JSON with files
+        // already stored; only accept this from the relay (shared secret).
+        const relaySecret = process.env.HICORD_CF_UPLOAD_SECRET || '';
+        const isRelay = Boolean(relaySecret) && req.headers['x-hicord-proxy-secret'] === relaySecret;
+        const relayedAttachments = isRelay && Array.isArray(req.body.preuploaded_attachments)
+            ? req.body.preuploaded_attachments
+            : null;
+        const hasFiles = Boolean(req.files && req.files.length > 0) || Boolean(relayedAttachments && relayedAttachments.length > 0);
         if (req.channel.type === 2) {
             return res.status(400).json({
                 code: 400,
@@ -89,7 +97,7 @@ router.post('/', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), handleJsonAndMul
             req.body.content = req.body.content.trim();
         }
         if (!req.body.embeds &&
-            !req.files &&
+            !hasFiles &&
             (!req.body.content || typeof req.body.content !== 'string' || req.body.content === '')) {
             return res.status(400).json(errors.response_400.CANNOT_SEND_EMPTY_MESSAGE);
         } //this aswell
@@ -105,7 +113,7 @@ router.post('/', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), handleJsonAndMul
         }
         let embeds = []; //So... discord removed the ability for users to create embeds in their messages way back in like 2020, killing the whole motive of self bots, but here at Oldcord, we don't care - just don't abuse our API.
         if (req.body.embeds &&
-            !req.files &&
+            !hasFiles &&
             (!Array.isArray(req.body.embeds) || req.body.embeds.length === 0)) {
             return res.status(400).json(errors.response_400.CANNOT_SEND_EMPTY_MESSAGE);
         }
@@ -285,6 +293,38 @@ router.post('/', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), handleJsonAndMul
             } //Slowmode implementation
         }
         const file_details = [];
+        if (relayedAttachments) {
+            for (const att of relayedAttachments) {
+                if (!att || typeof att !== 'object')
+                    continue;
+                const size = Number(att.size) || 0;
+                if (size >= global.config.limits['attachments'].max_size) {
+                    return res.status(400).json({
+                        code: 400,
+                        message: `Message attachments cannot be larger than ${global.config.limits['attachments'].max_size} bytes.`,
+                    });
+                }
+                const relayedName = String(att.name || '')
+                    .replaceAll(' ', '_')
+                    .replace(/[^A-Za-z0-9_\-.()[\]]/g, '');
+                const relayedUrl = typeof att.url === 'string' ? att.url : '';
+                if (!relayedName || !relayedUrl) {
+                    return res.status(403).json({
+                        code: 403,
+                        message: 'Invalid filename',
+                    });
+                }
+                file_details.push({
+                    id: String(att.id || Snowflake.generate()),
+                    size,
+                    name: relayedName,
+                    filename: relayedName,
+                    url: relayedUrl,
+                    width: Number(att.width) || 0,
+                    height: Number(att.height) || 0,
+                });
+            }
+        }
         if (req.files) {
             for (var file of req.files) {
                 if (file.size >= global.config.limits['attachments'].max_size) {
@@ -311,7 +351,10 @@ router.post('/', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), handleJsonAndMul
                 const attachmentDir = join(process.cwd(), 'www_dynamic', 'attachments', req.channel.id, file_detail.id);
                 const file_path = join(attachmentDir, file_detail.name);
                 file_detail.url = `${storage.publicBaseUrl()}/attachments/${req.channel.id}/${file_detail.id}/${file_detail.name}`;
-                await storage.save(attachmentKey, file.buffer);
+                const savedAttachment = await storage.save(attachmentKey, file.buffer);
+                if (savedAttachment && savedAttachment.url) {
+                    file_detail.url = savedAttachment.url;
+                }
                 const isVideo = file_detail.name.endsWith('.mp4') || file_detail.name.endsWith('.webm');
                 if (isVideo) {
                     try {

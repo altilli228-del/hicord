@@ -7,6 +7,7 @@ export class ResourceLoader {
     this.patchedUrls = new Map();
     this.chunkRegex = /[{,]\s*(?:"|')?(\d+)(?:"|')?\s*:\s*(?:"|')([0-9a-zA-Z._-]{10,})(?:"|')/g;
     this.onChunkProgress = null;
+    this.chunkManifest = undefined;
   }
 
   async loadResource(path, type) {
@@ -279,12 +280,29 @@ export class ResourceLoader {
     }
   }
 
+  async getChunkManifest() {
+    if (this.chunkManifest !== undefined) return this.chunkManifest;
+    try {
+      const response = await fetch(`${Config.assets_cdn_url}/assets/chunk-manifest.json`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const names = await response.json();
+      this.chunkManifest = new Set(names);
+    } catch {
+      this.chunkManifest = null;
+    }
+    return this.chunkManifest;
+  }
+
   async preloadChunks(content) {
     const urlsByHash = this.extractChunkUrls(content);
     if (urlsByHash.size === 0) {
       this.onChunkProgress?.(1, 1, 'find');
       return;
     }
+
+    // Only probe files that this instance actually has. Most optional client
+    // chunks were never archived, and probing them makes every page load slow.
+    const manifest = await this.getChunkManifest();
 
     utils.loadLog(`Found ${urlsByHash.size} potential chunks`);
 
@@ -299,7 +317,10 @@ export class ResourceLoader {
           if (cachedUrl) {
             chunksToLoad.set(hash, cachedUrl);
           } else {
-            const validUrl = await this.findChunk(urls, hash);
+            const available = manifest
+              ? urls.filter((url) => manifest.has(url.replace('/assets/', '')))
+              : urls;
+            const validUrl = available.length > 0 ? await this.findChunk(available, hash) : null;
             if (validUrl) {
               chunksToLoad.set(hash, validUrl);
             }

@@ -33,6 +33,8 @@ import gateway from './gateway.js';
 import errors from './helpers/consts/errors.js';
 import database from './helpers/database.js';
 import bridgeBus from './helpers/bridgeBus.js';
+import dispatcher from './helpers/dispatcher.js';
+import { resolveGatewayUrl } from './helpers/resolveGateway.js';
 import { apiVersionMiddleware, assetsMiddleware, clientMiddleware, corsMiddleware, } from './helpers/middlewares.js';
 import globalUtils from './helpers/utils/globalutils.js';
 import { logText } from './helpers/utils/logger.js';
@@ -186,6 +188,96 @@ async function startServers() {
     }
 }
 startServers();
+
+// Replay gateway events created by REST calls on the Vercel backend.
+// The backend writes events to bridge_outbox; every gateway process (this
+// server or a bridge worker) polls that table and dispatches the events to
+// its own connected sessions, so chat, typing and attachments update live.
+let outboxCursor = 0;
+let outboxPollBusy = false;
+let outboxLastCleanup = 0;
+async function pollBridgeOutbox() {
+    if (outboxPollBusy) {
+        return;
+    }
+    outboxPollBusy = true;
+    try {
+        const events = await bridgeBus.pollEvents(outboxCursor);
+        for (const event of events) {
+            outboxCursor = Math.max(outboxCursor, event.id);
+            const handler = dispatcher[event.method];
+            if (typeof handler !== 'function') {
+                logText(`Unknown bridge outbox method: ${event.method}`, 'warning');
+                continue;
+            }
+            try {
+                const args = [];
+                for (const arg of event.args || []) {
+                    args.push(await bridgeBus.resolveArg(arg, database));
+                }
+                await handler.apply(dispatcher, args);
+            }
+            catch (error) {
+                logText(`Bridge outbox replay failed for ${event.method}: ${error}`, 'error');
+            }
+        }
+        if (Date.now() - outboxLastCleanup > 60000) {
+            outboxLastCleanup = Date.now();
+            await bridgeBus.cleanupOutbox();
+        }
+    }
+    catch (error) {
+        if (!pollBridgeOutbox.warned) {
+            pollBridgeOutbox.warned = true;
+            logText(`Bridge outbox poll failed: ${error.message}`, 'error');
+        }
+    }
+    finally {
+        outboxPollBusy = false;
+    }
+}
+async function startBridgeOutboxReplay() {
+    while (true) {
+        const rows = await database.runQuery('SELECT COALESCE(MAX(id), 0) AS max_id FROM bridge_outbox;', []);
+        if (rows && rows[0]) {
+            outboxCursor = Number(rows[0].max_id) || 0;
+            break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    logText('Gateway outbox replay started', 'OLDCORD');
+    setInterval(pollBridgeOutbox, 250);
+}
+startBridgeOutboxReplay().catch((error) => logText(`Gateway outbox replay failed: ${error}`, 'error'));
+app.put(/^\/upload\/(.*)$/, async (req, res) => {
+    try {
+        const secret = process.env.HICORD_CF_UPLOAD_SECRET || '';
+        if (secret && req.headers['x-upload-secret'] !== secret) {
+            return res.status(403).send('Forbidden');
+        }
+        const encodedPath = req.params[0] || '';
+        const key = encodedPath.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } }).join('/');
+        if (!key || key.includes('..')) {
+            return res.status(400).send('Bad key');
+        }
+        const parts = key.split('/');
+        const filePath = path.join(process.cwd(), 'www_dynamic', ...parts);
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+            try {
+                fs.writeFileSync(filePath, Buffer.concat(chunks));
+                res.status(200).send('OK');
+            } catch (e) {
+                res.status(500).send('Write failed');
+            }
+        });
+        req.on('error', () => res.status(500).send('Read failed'));
+    } catch (e) {
+        res.status(500).send('Internal error');
+    }
+});
 app.use(express.json({ limit: '10mb' }));
 app.use(express.text({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -272,6 +364,13 @@ app.get('/proxy/:url', async (req, res) => {
         logText(error, 'error');
         res.status(500).send('Internal server error.');
     }
+});
+// Older clients/DB rows may contain an extra /attachments prefix.
+app.use((req, _res, next) => {
+    if (req.url.startsWith('/attachments/attachments/')) {
+        req.url = req.url.replace('/attachments/attachments/', '/attachments/');
+    }
+    next();
 });
 app.get('/attachments/:guildid/:channelid/:filename', async (req, res) => {
     const guildId = path.basename(req.params.guildid);
@@ -538,7 +637,11 @@ app.get('/emojis/:file', async (req, res) => {
 // browser loads them from the same origin as the client.
 app.get(/^\/assets\/clients\/.+/, async (req, res) => {
     try {
-        const upstream = await fetch('https://cdn.oldcordapp.com' + req.path);
+        const localPath = path.join(process.cwd(), 'www_dynamic', req.path);
+        if (fs.existsSync(localPath)) {
+            return res.sendFile(localPath, { dotfiles: 'allow' });
+        }
+        const upstream = await fetch('https://cdn.oldcordapp.com' + req.path, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' } });
         const upstreamType = (upstream.headers.get('content-type') || '').toLowerCase();
         if (!upstream.ok || (upstreamType.includes('text/html') && !/\.html?$/i.test(req.path))) {
             return res.status(404).send('File not found');
@@ -585,6 +688,12 @@ app.get('/register', (_req, res) => {
     setClientCookie(res);
     sendWebsitePage(res, 'register.html');
 });
+app.get('/admin-dashboard', (_req, res) => {
+    sendWebsitePage(res, 'admin-dashboard.html');
+});
+app.get('/reset-password', (_req, res) => {
+    sendWebsitePage(res, 'reset-password.html');
+});
 app.get('/verify', async (req, res) => {
     const token = typeof req.query.token === 'string' ? req.query.token : '';
     let verified = false;
@@ -622,13 +731,19 @@ app.get('/.well-known/spacebar', (req, res) => {
         api: `${req.protocol}://${req.get('host')}/api`,
     });
 });
+if (!config.serve_selector) {
+    app.get('/selector', (_req, res) => {
+        setClientCookie(res);
+        return res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
+    });
+}
 if (config.serve_selector) {
     app.get('/selector', (req, res) => {
-        res.cookie('default_client_build', config.default_client_build || 'october_5_2017', {
+        res.cookie('default_client_build', config.default_client_build || 'december_22_2016', {
             maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
         });
         if (!config.require_release_date_cookie && !req.cookies.release_date) {
-            res.cookie('release_date', config.default_client_build || 'october_5_2017', {
+            res.cookie('release_date', config.default_client_build || 'december_22_2016', {
                 maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
             });
         }
@@ -641,21 +756,21 @@ app.get('/launch', (req, res) => {
         return;
     }
     if (!config.require_release_date_cookie && !req.query.release_date) {
-        req.query.release_date = config.default_client_build || 'october_5_2017';
+        req.query.release_date = config.default_client_build || 'december_22_2016';
     }
     res.cookie('release_date', req.query.release_date, {
         maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
     });
-    res.cookie('default_client_build', config.default_client_build || 'october_5_2017', {
+    res.cookie('default_client_build', config.default_client_build || 'december_22_2016', {
         maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
     });
-    res.redirect('/app');
+    res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
 });
 app.get('/app', (_req, res) => {
-    return res.sendFile(path.join(process.cwd(), 'www_static/assets/bootloader/index.html'), { dotfiles: 'allow' });
+    return res.redirect('/login?redirect_to=%2Fchannels%2F%40me');
 });
 app.get('/channels/:guildid/:channelid', (_, res) => {
-    return res.redirect('/app');
+    return res.sendFile(path.join(process.cwd(), 'www_static/assets/bootloader/index.html'), { dotfiles: 'allow' });
 });
 app.get('/instance', async (req, res) => {
     const portAppend = globalUtils.nonStandardPort ? ':' + config.port : '';
@@ -668,6 +783,9 @@ app.get('/instance', async (req, res) => {
         }
     }
     catch { }
+    if (!gatewayUrl) {
+        gatewayUrl = await resolveGatewayUrl();
+    }
     res.json({
         instance: config.instance,
         custom_invite_url: config.custom_invite_url == '' ? base_url + '/invite' : config.custom_invite_url,
@@ -690,11 +808,11 @@ app.get(/.*/, (req, res) => {
             return;
         }
         if (!config.require_release_date_cookie && !req.client_build) {
-            req.client_build = config.default_client_build || 'october_5_2017';
+            req.client_build = config.default_client_build || 'december_22_2016';
         }
         if (!req.cookies.default_client_build ||
-            req.cookies.default_client_build !== (config.default_client_build || 'october_5_2017')) {
-            res.cookie('default_client_build', config.default_client_build || 'october_5_2017', {
+            req.cookies.default_client_build !== (config.default_client_build || 'december_22_2016')) {
+            res.cookie('default_client_build', config.default_client_build || 'december_22_2016', {
                 maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
             });
         }

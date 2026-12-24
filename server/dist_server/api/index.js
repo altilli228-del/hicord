@@ -3,10 +3,12 @@ import { authMiddleware, instanceMiddleware } from '../helpers/middlewares.js';
 import bridgeBus from '../helpers/bridgeBus.js';
 const app = express();
 import { config, generateGatewayURL } from '../helpers/utils/globalutils.js';
+import { resolveGatewayUrl } from '../helpers/resolveGateway.js';
 import activities from './activities.js';
 import admin from './admin.js';
 import auth from './auth.js';
 import channels from './channels.js';
+import gatewayServers from './gatewayServers.js';
 import connections from './connections.js';
 import entitlements from './entitlements.js';
 import gifs from './gifs.js';
@@ -14,6 +16,7 @@ import guilds from './guilds.js';
 import integrations from './integrations.js';
 import invites from './invites.js';
 import oauth2 from './oauth2/index.js';
+import plazaAdmin from './plazaAdmin.js';
 import report from './report.js';
 import reports from './reports.js';
 import spacebarPing from './spacebar-compat/ping.js';
@@ -73,6 +76,9 @@ app.get('/gateway', async (req, res) => {
         }
     }
     catch { }
+    if (!url) {
+        url = await resolveGatewayUrl();
+    }
     return res.status(200).json({
         url: url || generateGatewayURL(req),
     });
@@ -86,6 +92,9 @@ app.get('/gateway/bot', async (req, res) => {
         }
     }
     catch { }
+    if (!url) {
+        url = await resolveGatewayUrl();
+    }
     return res.status(200).json({
         url: url || generateGatewayURL(req),
         shards: 0,
@@ -109,6 +118,9 @@ app.get('/voice/ice', (req, res) => {
     });
 });
 app.use('/reports', reports);
+app.use('/plaza-admin', plazaAdmin);
+app.use('/gateway-servers', gatewayServers);
+app.use('/download-servers', gatewayServers); // backward compat
 app.use(authMiddleware);
 app.use('/admin', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), admin);
 app.use('/tutorial', instanceMiddleware('VERIFIED_EMAIL_REQUIRED'), tutorial);

@@ -7,13 +7,15 @@ import globalUtils from './helpers/utils/globalutils.js';
 import { logText } from './helpers/utils/logger.js';
 import { GatewayPayloadSchema } from './types/gateway.js';
 // TODO: Replace all String() or "as type" conversions with better ones
+import etf from './helpers/etf.js';
 let erlpack = null;
 try {
-    erlpack = await import('erlpack');
+    const erlpackModule = await import('erlpack');
+    erlpack = erlpackModule.default || erlpackModule;
 }
 catch {
-    logText('erlpack is not installed, desktop clients will not be able to connect.', 'warning');
-    erlpack = null;
+    logText('erlpack is not installed, using the built-in ETF codec for desktop clients.', 'warning');
+    erlpack = etf;
 }
 const gateway = {
     server: null,

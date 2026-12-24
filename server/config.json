@@ -14,7 +14,7 @@
   "includePortInUrl": true,
   "includePortInWsUrl": true,
   "cache404s": false,
-  "serve_selector": true,
+  "serve_selector": false,
   "intents_required": false,
   "default_bot_intents": {
     "value": 46847
@@ -48,7 +48,7 @@
   },
   "instance": {
     "name": "Project Plaza",
-    "description": "Project Plaza is a separate 2016 Discord client revival running locally.",
+    "description": "Project Plaza is a separate Discord revival running locally.",
     "environment": "stable",
     "legal": {
       "terms": "",
@@ -85,7 +85,7 @@
     "platform": "smtp",
     "host": "127.0.0.1",
     "port": 2525,
-    "enabled": true
+    "enabled": false
   },
   "limits": {
     "username": {

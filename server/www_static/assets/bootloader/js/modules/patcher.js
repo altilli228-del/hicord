@@ -543,6 +543,9 @@ const patcher = {
             if (match.startsWith('/') || match.startsWith('*')) {
               return match;
             }
+            if (match.includes('DiscordTag')) {
+              return match;
+            }
 
             return match.split(/Discord/).join(config.instance.name);
           });

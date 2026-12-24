@@ -18,7 +18,19 @@ const quickcache = {
     },
     cacheFor(ttl, shared = false) {
         return function (req, res, next) {
-            if (process.env.HICORD_SERVERLESS === '1') {
+            // Never serve stale chat data when the API and gateway run in
+            // different processes and share one database.
+            const sharedDatabase = Boolean(
+                process.env.HICORD_DATABASE_URL ||
+                process.env.DATABASE_URL ||
+                process.env.POSTGRES_URL ||
+                process.env.POSTGRES_PRISMA_URL ||
+                process.env.HICORD_PUBLIC_URL,
+            );
+            if (process.env.HICORD_SERVERLESS === '1' || sharedDatabase) {
+                return next();
+            }
+            if (req.path.includes('/messages') || req.path.includes('/channels')) {
                 return next();
             }
             if (req.method !== 'GET' ||

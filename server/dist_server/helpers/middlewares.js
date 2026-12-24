@@ -45,7 +45,9 @@ async function clientMiddleware(req, res, next) {
             req.path === '/verify' ||
             req.path === '/favicon.ico' ||
             req.path.startsWith('/website-assets') ||
-            req.path.startsWith('/api/bridge'))
+            req.path.startsWith('/api/bridge') ||
+            req.path === '/ptb' ||
+            req.path.startsWith('/ptb/'))
             return next();
         if (req.url.includes('/selector') ||
             req.url.includes('/launch') ||
@@ -73,13 +75,18 @@ async function clientMiddleware(req, res, next) {
             cookies['release_date'] = 'thirdPartyOrMobile';
             res.cookie('release_date', 'thirdPartyOrMobile');
         }
+        // When no build selector is available, default same-host browsers and
+        // the desktop client to the configured client build.
         if (!cookies['release_date'] &&
             isSameHost &&
             isBrowser &&
-            !config.require_release_date_cookie) {
-            res.cookie('release_date', config.default_client_build || 'october_5_2017', {
+            (!config.require_release_date_cookie || !config.serve_selector)) {
+            const defaultBuild = config.default_client_build || 'october_5_2017';
+            res.cookie('release_date', defaultBuild, {
                 maxAge: 100 * 365 * 24 * 60 * 60 * 1000,
             });
+            req.cookies['release_date'] = defaultBuild;
+            cookies['release_date'] = defaultBuild;
         }
         if ((!cookies['default_client_build'] ||
             cookies['default_client_build'] !== (config.default_client_build || 'october_5_2017')) &&

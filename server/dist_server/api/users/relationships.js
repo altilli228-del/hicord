@@ -29,8 +29,13 @@ const handleSendFriendRequest = async (res, sender, receiver, ourRelationshipObj
     const account = sender;
     const user = receiver;
     const targetRelationship = theirRelationshipObj;
-    //Prevent uh existing friendships from being overwritten + dont allow people who've blocked us to get a friend request
-    if (relationship.type !== 0 || targetRelationship.type === 2) {
+    const friendSourceFlags = user.settings?.friend_source_flags ?? { all: true };
+    // Already related: nothing to do (avoids 403 loops from clients retrying).
+    if (relationship.type !== 0) {
+        return res.status(204).send();
+    }
+    // Target has blocked us.
+    if (targetRelationship.type === 2) {
         return res.status(403).json({ code: 403, message: 'Failed to send friend request' });
     }
     //The following can be expanded to:
@@ -43,18 +48,18 @@ const handleSendFriendRequest = async (res, sender, receiver, ourRelationshipObj
     if (relationship.type === 2 ||
         relationship.type === 1 ||
         targetRelationship.type === 2 ||
-        !user.settings.friend_source_flags ||
-        (!user.settings.friend_source_flags.all &&
-            !user.settings.friend_source_flags.mutual_friends &&
-            !user.settings.friend_source_flags.mutual_guilds)) {
+        !friendSourceFlags ||
+        (!friendSourceFlags.all &&
+            !friendSourceFlags.mutual_friends &&
+            !friendSourceFlags.mutual_guilds)) {
         return res.status(403).json({
             code: 403,
             message: 'Failed to send friend request',
         });
     } //figure these responses out
-    if (!user.settings.friend_source_flags.all) {
+    if (!friendSourceFlags.all) {
         let isAllowed = false;
-        if (user.settings.friend_source_flags.mutual_guilds) {
+        if (friendSourceFlags.mutual_guilds) {
             const ourGuilds = await global.database.getUsersGuilds(account.id);
             const compareWith = await global.database.getUsersGuilds(user.id);
             if (ourGuilds && compareWith) {
@@ -65,7 +70,7 @@ const handleSendFriendRequest = async (res, sender, receiver, ourRelationshipObj
                 }
             }
         }
-        if (!isAllowed && user.settings.friend_source_flags.mutual_friends) {
+        if (!isAllowed && friendSourceFlags.mutual_friends) {
             if (account.relationships && Array.isArray(account.relationships)) {
                 const friends = account.relationships.filter((item) => item.type === 1);
                 const targetFriendIds = user.relationships.map((i) => i.id);
@@ -100,6 +105,9 @@ const handleAcceptFriendRequest = async (res, sender, receiver, ourRelationshipO
     const account = sender;
     const user = receiver;
     const targetRelationship = theirRelationshipObj;
+    if (relationship.type === 1) {
+        return res.status(204).send();
+    }
     if (relationship.type === 3) {
         relationship.type = 1;
         await global.database.modifyRelationship(account.id, relationship);
@@ -127,6 +135,9 @@ const handleBlockUser = async (res, sender, receiver, ourRelationshipObj, theirR
     const account = sender;
     const user = receiver;
     const targetRelationship = theirRelationshipObj;
+    if (relationship.type === 2) {
+        return res.status(204).send();
+    }
     if (relationship.type === 1) {
         //ex-friend
         relationship.type = 0; //cannot set this to 2 in the case that the user blocking is not the user that initiated the current relationship
@@ -150,15 +161,13 @@ router.delete('/:userid', async (req, res) => {
             return res.status(403).json(errors.response_403.BOTS_CANNOT_HAVE_FRIENDS); //bots cannot add users
         }
         const user = req.user;
-        if (!user) {
-            return res.status(404).json(errors.response_404.UNKNOWN_USER);
+        const relationship = user ? account.relationships.find((item) => item.id === user.id) : null;
+        // Idempotent delete: if there is no relationship (or user), just succeed.
+        if (!user || !relationship) {
+            return res.status(204).send();
         }
         if (user.bot) {
             return res.status(403).json(errors.response_403.BOTS_CANNOT_HAVE_FRIENDS); //bots cannot add users
-        }
-        const relationship = account.relationships.find((item) => item.id === req.user.id);
-        if (!relationship) {
-            return res.status(404).json(errors.response_404.UNKNOWN_USER); //relationship was not found, is this the correct response?
         }
         await dispatcher.dispatchEventTo(account.id, 'RELATIONSHIP_REMOVE', {
             id: relationship.id,
@@ -191,7 +200,7 @@ router.put('/:userid', async (req, res) => {
         if (user.bot) {
             return res.status(403).json(errors.response_403.BOTS_CANNOT_HAVE_FRIENDS);
         }
-        const body = req.body;
+        const body = req.body ?? {};
         const relationship = account.relationships.find((item) => item.id === user.id) ?? { type: 0 };
         const targetRelationship = user.relationships.find((item) => item.id === account.id) ?? {
             type: 0,

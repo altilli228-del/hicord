@@ -21,4 +21,15 @@ for (const item of items) {
     }
     fs.cpSync(source, target, { recursive: true });
 }
+
+// Keep the bootloader chunk manifest in sync with the cached client chunks.
+const assetsDir = path.join(runtimeDir, 'www_dynamic', 'assets');
+const manifestPath = path.join(runtimeDir, 'www_static', 'assets', 'chunk-manifest.json');
+const chunkNames = fs
+    .readdirSync(assetsDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(?:js|css)$/i.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+fs.writeFileSync(manifestPath, `${JSON.stringify(chunkNames, null, 2)}\n`);
+console.log(`[prepare] chunk manifest: ${chunkNames.length} files`);
 console.log('[prepare] runtime ready at', runtimeDir);

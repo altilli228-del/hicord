@@ -126,9 +126,14 @@ router.get('/:userid/profile', userMiddleware, quickcache.cacheFor(60 * 5), asyn
         connectedAccounts.forEach((x) => (x = globalUtils.sanitizeObject(x, ['integrations', 'revoked', 'visibility'])));
         ret.user = globalUtils.miniUserObject(user);
         ret.connected_accounts = connectedAccounts;
-        ret.premium_since = new Date().toISOString();
-        // v9 responses
-        ret.premium_type = 2;
+        if (user.premium === true || user.premium === 't' || user.premium === 1) {
+            ret.premium_since = new Date().toISOString();
+            // v9 responses
+            ret.premium_type = 2;
+        }
+        else {
+            ret.premium_type = 0;
+        }
         ret.user_profile = {
             accent_color: 0,
             banner: '',

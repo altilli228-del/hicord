@@ -462,7 +462,8 @@ const globalUtils = {
             token: rows[0].token,
             verified: rows[0].verified,
             mfa_enabled: rows[0].mfa_enabled, //MFA_SMS is another flag in of itself, not looking forward to implementing that.
-            premium: true,
+            premium: rows[0].premium === true || rows[0].premium === 't' || rows[0].premium === 1,
+            premium_type: (rows[0].premium === true || rows[0].premium === 't' || rows[0].premium === 1) ? 2 : 0,
             flags: rows[0].flags ?? 0,
             bot: rows[0].bot,
             created_at: rows[0].created_at,
@@ -774,7 +775,8 @@ const globalUtils = {
             avatar: user.avatar,
             bot: user.bot,
             flags: user.flags,
-            premium: user.premium || true,
+            premium: user.premium === true || user.premium === 't' || user.premium === 1,
+            premium_type: (user.premium === true || user.premium === 't' || user.premium === 1) ? 2 : 0,
         };
     },
     miniBotObject: (bot) => {

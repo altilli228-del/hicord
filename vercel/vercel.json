@@ -9,6 +9,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/v6/channels/:channelid/messages",
+      "destination": "https://projectplaza-cdn.projectplaza.workers.dev/api/v6/channels/:channelid/messages"
+    },
+    {
       "source": "/(.*)",
       "destination": "/api"
     }

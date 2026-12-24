@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project Plaza Admin Dashboard</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1e1f22; color: #fff; margin: 0; padding: 20px; }
+  h1 { margin-top: 0; }
+  .note { color: #aaa; font-size: 13px; margin-bottom: 16px; }
+  .login { max-width: 320px; margin: 80px auto; background: #2b2d31; padding: 24px; border-radius: 8px; }
+  input { width: 100%; padding: 8px; margin: 8px 0; box-sizing: border-box; }
+  button { padding: 8px 12px; cursor: pointer; border: none; border-radius: 4px; background: #5865f2; color: #fff; }
+  button.danger { background: #da373c; }
+  button.warn { background: #f0b232; color: #000; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 8px; border-bottom: 1px solid #3f4147; text-align: left; }
+  .tag { color: #888; }
+  .row-actions button { margin-right: 4px; font-size: 12px; padding: 4px 8px; }
+  .status { margin: 8px 0; color: #aaa; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="login" class="login">
+  <h2>Admin Login</h2>
+  <input id="pw" type="password" placeholder="Password" />
+  <button id="loginBtn">Enter</button>
+  <div id="loginErr" class="status"></div>
+</div>
+
+<div id="dashboard" class="hidden">
+  <h1>Project Plaza Admin Dashboard</h1>
+  <div class="note">Note: ban, revoke session, reset password link and give nitro affect only Project Plaza. They do not affect real Discord.</div>
+  <div id="status" class="status"></div>
+  <table>
+    <thead>
+      <tr><th>Username</th><th>Tag</th><th>User ID</th><th>Premium</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="users"></tbody>
+  </table>
+</div>
+
+<script>
+  const API = '/api/plaza-admin';
+  let password = sessionStorage.getItem('pp_admin_pw') || '';
+
+  function authHeaders() { return { 'x-admin-password': password }; }
+
+  async function login() {
+    password = document.getElementById('pw').value;
+    const res = await fetch(API + '/users', { headers: authHeaders() });
+    if (!res.ok) { document.getElementById('loginErr').textContent = 'Invalid password.'; return; }
+    sessionStorage.setItem('pp_admin_pw', password);
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    loadUsers();
+  }
+  document.getElementById('loginBtn').addEventListener('click', login);
+  document.getElementById('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+
+  async function loadUsers() {
+    const res = await fetch(API + '/users', { headers: authHeaders() });
+    const users = await res.json();
+    const tbody = document.getElementById('users');
+    tbody.innerHTML = '';
+    users.forEach((u) => {
+      const tr = document.createElement('tr');
+      const banned = u.disabled_until ? 'Banned' : 'Active';
+      tr.innerHTML = `
+        <td>${escapeHtml(u.username)}</td>
+        <td class="tag">#${escapeHtml(u.discriminator || '0000')}</td>
+        <td>${escapeHtml(u.id)}</td>
+        <td>${u.premium ? 'Yes' : 'No'}</td>
+        <td>${banned}</td>
+        <td class="row-actions">
+          <button class="danger" data-action="ban">Ban</button>
+          <button class="warn" data-action="revoke">Revoke session</button>
+          <button data-action="reset">Make reset password link</button>
+          <button data-action="nitro">Give nitro</button>
+        </td>
+      `;
+      const actions = tr.querySelectorAll('button');
+      actions.forEach((btn) => {
+        btn.addEventListener('click', () => doAction(btn.dataset.action, u.id, btn));
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function doAction(action, id, btn) {
+    const status = document.getElementById('status');
+    status.textContent = '';
+    try {
+      if (action === 'ban') {
+        await fetch(API + '/users/' + id + '/ban', { method: 'POST', headers: authHeaders() });
+      } else if (action === 'revoke') {
+        await fetch(API + '/users/' + id + '/revoke', { method: 'POST', headers: authHeaders() });
+      } else if (action === 'reset') {
+        const res = await fetch(API + '/users/' + id + '/reset-link', { method: 'POST', headers: authHeaders() });
+        const data = await res.json();
+        prompt('Reset password link:', data.link);
+      } else if (action === 'nitro') {
+        await fetch(API + '/users/' + id + '/nitro', { method: 'POST', headers: authHeaders() });
+      }
+      status.textContent = 'Done.';
+      loadUsers();
+    } catch (e) {
+      status.textContent = 'Error: ' + e;
+    }
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // auto-login if password saved
+  if (password) {
+    fetch(API + '/users', { headers: authHeaders() }).then((r) => {
+      if (r.ok) {
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        loadUsers();
+      }
+    });
+  }
+</script>
+</body>
+</html>

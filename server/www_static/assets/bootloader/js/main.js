@@ -10,8 +10,15 @@ class Bootloader {
     window.__require = window.require;
     window.__OVERLAY__ = window.overlay != null;
     window.assets_cdn_url = Config.assets_cdn_url;
-    window.release_date = utils.getReleaseDate();
+    // Force 2018 build instantly, no selector
+    window.release_date = 'december_22_2016';
     this.release_date = window.release_date;
+    // Use English only. Non-English locale chunks are missing from the CDN,
+    // so forcing en-US (bundled in the main bundle) avoids endless 404 loops.
+    try {
+      Object.defineProperty(navigator, 'language', { get: () => 'en-US', configurable: true });
+      Object.defineProperty(navigator, 'languages', { get: () => ['en-US'], configurable: true });
+    } catch {}
     this.originalBuild = null;
     this.localStorage = window.localStorage;
     this.oldplunger = null;
@@ -84,6 +91,13 @@ class Bootloader {
         this.localStorage.removeItem('token');
       }
 
+      // The 2016 client saves the gateway URL in localStorage and reuses it as
+      // a sticky value even after the backend moves to a new gateway. Clear it
+      // on every launch so /api/v6/gateway gives the current gateway.
+      try {
+        this.localStorage?.removeItem('gatewayURL');
+      } catch {}
+
       window.oldcord = {};
 
       utils.loadLog('Build: ' + this.release_date);
@@ -149,11 +163,11 @@ class Bootloader {
 
     if (hasLoginIssues) {
       utils.loadLog(
-        `Warning: Login issues detected in the build you're trying to use. Switching to February 25 2018 temporarily...`,
+        `Warning: Login issues detected in the build you're trying to use. Switching to October 5 2017 temporarily...`,
         'warning',
       );
       this.originalBuild = this.release_date;
-      this.release_date = window.release_date = 'february_25_2018';
+      this.release_date = window.release_date = 'october_5_2017';
     }
   }
 

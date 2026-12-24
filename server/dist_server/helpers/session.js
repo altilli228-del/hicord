@@ -4,14 +4,15 @@ import Intents from './intents/intents.js';
 import lazyRequest from './lazyRequest.js';
 import globalUtils from './utils/globalutils.js';
 import { logText } from './utils/logger.js';
+import etf from './etf.js';
 let erlpack = null;
 try {
     const erlpackModule = await import('erlpack');
     erlpack = erlpackModule.default || erlpackModule;
 }
 catch (_e) {
-    logText('erlpack is not installed, desktop clients will not be able to connect.', 'warning');
-    erlpack = null;
+    logText('erlpack is not installed, using the built-in ETF codec for desktop clients.', 'warning');
+    erlpack = etf;
 }
 //Adapted from Hummus' handling of sessions & whatnot
 const BUFFER_LIMIT = 500; //max dispatch event backlog before terminating?
@@ -521,11 +522,11 @@ class session {
                     discriminator: this.user.discriminator,
                     verified: this.user.verified || true,
                     bot: this.user.bot || false,
-                    premium: this.user.premium || true,
+                    premium: this.user.premium === true || this.user.premium === 't' || this.user.premium === 1,
                     claimed: this.user.claimed || true,
                     mfa_enabled: this.user.mfa_enabled || false,
                     // v9 responses
-                    premium_type: 2,
+                    premium_type: (this.user.premium === true || this.user.premium === 't' || this.user.premium === 1) ? 2 : 0,
                     nsfw_allowed: true,
                 },
                 user_settings: {

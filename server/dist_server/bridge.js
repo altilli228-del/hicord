@@ -211,7 +211,14 @@ async function main() {
         global.mrServer.start(config.debug_logs.mr ?? true);
     }
     else {
-        await global.mediaserver.start(publicIP, 5000, 6000, config.debug_logs.media ?? true);
+        try {
+            await global.mediaserver.start(publicIP, 5000, 6000, config.debug_logs.media ?? true);
+        }
+        catch (error) {
+            // Text gateway must still start if voice media cannot start.
+            logText(`Media server failed to start, voice disabled: ${error.message}`, 'error');
+            global.mediaserver = null;
+        }
     }
     gateway.ready(httpServer, config.debug_logs.gateway ?? true, null);
     rtcServer.start(httpServer, bridgePort, config.debug_logs.rtc ?? true, null);
