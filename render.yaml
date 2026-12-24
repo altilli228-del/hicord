@@ -14,8 +14,8 @@ services:
       - key: NODE_VERSION
         value: 24
       - key: HICORD_BACKEND_URL
-        sync: false
+        value: https://projectplaza.vercel.app
       - key: HICORD_BRIDGE_PAIR_CODE
-        sync: false
+        value: W8_TVoIkBAoRSdAXFYFPTMxtXgr2Shms
       - key: HICORD_BRIDGE_NAME
         value: render-bridge
