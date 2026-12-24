@@ -3,7 +3,7 @@ import database from './database.js';
 export async function resolveGatewayUrl(ptbMode = false) {
     try {
         const rows = await database.runQuery(
-            `SELECT * FROM gateway_servers WHERE updated_at > now() - interval '90 seconds' ORDER BY created_at ASC`,
+            `SELECT * FROM gateway_servers WHERE type = 'master' OR updated_at > now() - interval '90 seconds' ORDER BY created_at ASC`,
             []
         );
         if (!rows || rows.length === 0) return null;
@@ -34,7 +34,7 @@ export async function resolveGatewayUrl(ptbMode = false) {
 export async function resolveRtcUrl(ptbMode = false) {
     try {
         const rows = await database.runQuery(
-            `SELECT * FROM gateway_servers WHERE updated_at > now() - interval '90 seconds' ORDER BY created_at ASC`,
+            `SELECT * FROM gateway_servers WHERE type = 'master' OR updated_at > now() - interval '90 seconds' ORDER BY created_at ASC`,
             []
         );
         if (!rows || rows.length === 0) return null;

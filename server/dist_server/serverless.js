@@ -477,16 +477,15 @@ export function createServerlessApp() {
     });
     app.get('/channels/:guildid/:channelid', (_req, res) => res.sendFile(path.join(process.cwd(), 'www_static', 'assets', 'bootloader', 'index.html'), { dotfiles: 'allow' }));
     app.get('/instance', async (req, res) => {
-        let gatewayUrl = null;
-        try {
-            const node = await bridgeBus.getActiveNode();
-            if (node?.gateway_url) {
-                gatewayUrl = node.gateway_url;
-            }
-        }
-        catch { }
+        let gatewayUrl = await resolveGatewayUrl();
         if (!gatewayUrl) {
-            gatewayUrl = await resolveGatewayUrl();
+            try {
+                const node = await bridgeBus.getActiveNode();
+                if (node?.gateway_url) {
+                    gatewayUrl = node.gateway_url;
+                }
+            }
+            catch { }
         }
         res.json({
             instance: config.instance,

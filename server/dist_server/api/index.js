@@ -68,32 +68,30 @@ app.get('/games', (req, res) => {
     return res.status(200).json([]);
 });
 app.get('/gateway', async (req, res) => {
-    let url = null;
-    try {
-        const node = await bridgeBus.getActiveNode();
-        if (node?.gateway_url) {
-            url = node.gateway_url;
-        }
-    }
-    catch { }
+    let url = await resolveGatewayUrl();
     if (!url) {
-        url = await resolveGatewayUrl();
+        try {
+            const node = await bridgeBus.getActiveNode();
+            if (node?.gateway_url) {
+                url = node.gateway_url;
+            }
+        }
+        catch { }
     }
     return res.status(200).json({
         url: url || generateGatewayURL(req),
     });
 });
 app.get('/gateway/bot', async (req, res) => {
-    let url = null;
-    try {
-        const node = await bridgeBus.getActiveNode();
-        if (node?.gateway_url) {
-            url = node.gateway_url;
-        }
-    }
-    catch { }
+    let url = await resolveGatewayUrl();
     if (!url) {
-        url = await resolveGatewayUrl();
+        try {
+            const node = await bridgeBus.getActiveNode();
+            if (node?.gateway_url) {
+                url = node.gateway_url;
+            }
+        }
+        catch { }
     }
     return res.status(200).json({
         url: url || generateGatewayURL(req),

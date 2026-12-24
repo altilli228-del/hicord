@@ -775,16 +775,15 @@ app.get('/channels/:guildid/:channelid', (_, res) => {
 app.get('/instance', async (req, res) => {
     const portAppend = globalUtils.nonStandardPort ? ':' + config.port : '';
     const base_url = config.base_url + portAppend;
-    let gatewayUrl = null;
-    try {
-        const node = await bridgeBus.getActiveNode();
-        if (node?.gateway_url) {
-            gatewayUrl = node.gateway_url;
-        }
-    }
-    catch { }
+    let gatewayUrl = await resolveGatewayUrl();
     if (!gatewayUrl) {
-        gatewayUrl = await resolveGatewayUrl();
+        try {
+            const node = await bridgeBus.getActiveNode();
+            if (node?.gateway_url) {
+                gatewayUrl = node.gateway_url;
+            }
+        }
+        catch { }
     }
     res.json({
         instance: config.instance,
